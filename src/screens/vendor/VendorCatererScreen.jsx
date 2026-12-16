@@ -27,6 +27,7 @@ export default function VendorCatererScreen() {
 
   return (
     <ScreenShell
+      showBack
       badge="Caterer Portal"
       subtitle="Auto-synced from Host RSVPs"
       title="Marwar Royal Kitchens"

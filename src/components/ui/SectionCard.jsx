@@ -9,11 +9,11 @@ export function SectionCard({ children, className = '', style }) {
     <View
       style={[
         {
-          padding: isWide ? 16 : isSmallPhone ? 12 : 14,
+          padding: isWide ? 18 : isSmallPhone ? 13 : 15,
         },
         style,
       ]}
-      className={`bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm ${className}`}
+      className={`bg-white dark:bg-slate-900/95 rounded-2xl border border-slate-200/75 dark:border-slate-800 shadow-sm ${className}`}
     >
       {children}
     </View>

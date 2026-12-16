@@ -1,9 +1,11 @@
 import { router } from 'expo-router';
+import { Building2, Car, Sparkles, Utensils } from 'lucide-react-native';
 import { Pressable, Text, View } from 'react-native';
 
 import {
   AppButton,
   HeroBannerCard,
+  HomeMenuGrid,
   ResponsiveGrid,
   ScreenShell,
   SectionCard,
@@ -11,7 +13,11 @@ import {
 } from '@/components/common';
 import { useActiveEvent } from '@/hooks/queries/use-event-queries';
 import { useHouseholdsQuery } from '@/hooks/queries/use-guest-queries';
-import { useRoomsQuery } from '@/hooks/queries/use-operations-queries';
+import {
+  usePickupTripsQuery,
+  useRoomsQuery,
+  useVehiclesQuery,
+} from '@/hooks/queries/use-operations-queries';
 import {
   useToggleVendorTaskMutation,
   useVendorsQuery,
@@ -24,6 +30,8 @@ export default function ChiefCoordinatorScreen() {
   const { data: vendors = [] } = useVendorsQuery();
   const { data: households = [] } = useHouseholdsQuery();
   const { data: rooms = [] } = useRoomsQuery();
+  const { data: vehicles = [] } = useVehiclesQuery();
+  const { data: pickupTrips = [] } = usePickupTripsQuery();
   const toggleVendorMutation = useToggleVendorTaskMutation();
   const chiefCoordinatorVendorId = useAppStore((s) => s.chiefCoordinatorVendorId);
 
@@ -63,6 +71,55 @@ export default function ChiefCoordinatorScreen() {
           ]}
         />
       </HeroBannerCard>
+
+      <HomeMenuGrid
+        title="Department Portals"
+        onSelect={(route) => router.push(route)}
+        phoneColumns={2}
+        tabletColumns={4}
+        items={[
+          {
+            key: '/vendor/transport',
+            title: 'Transport Fleet',
+            subtitle: `${vehicles.length} vehicles • ${pickupTrips.length} trips`,
+            badge: `${pickupTrips.length}`,
+            badgeTone: 'navy',
+            Icon: Car,
+            iconColor: '#1B365D',
+            iconBgClass: 'bg-navy-50 dark:bg-navy-900/60',
+          },
+          {
+            key: '/vendor/hotel',
+            title: 'Hotel Desk',
+            subtitle: 'Express check-in & verified IDs',
+            badge: `${metrics.allottedRooms}`,
+            badgeTone: 'indigo',
+            Icon: Building2,
+            iconColor: '#4F46E5',
+            iconBgClass: 'bg-indigo-50 dark:bg-indigo-500/20',
+          },
+          {
+            key: '/vendor/caterer',
+            title: 'Caterer Portal',
+            subtitle: 'Live plates & dietary split',
+            badge: `${metrics.totalPax} Pax`,
+            badgeTone: 'amber',
+            Icon: Utensils,
+            iconColor: '#D97706',
+            iconBgClass: 'bg-amber-50 dark:bg-amber-500/20',
+          },
+          {
+            key: '/vendor/production',
+            title: 'Decor & AV',
+            subtitle: 'Milestones & photo proof',
+            badge: `${doneCount}/${vendors.length}`,
+            badgeTone: 'emerald',
+            Icon: Sparkles,
+            iconColor: '#059669',
+            iconBgClass: 'bg-emerald-50 dark:bg-emerald-500/20',
+          },
+        ]}
+      />
 
       <SectionCard className="gap-2">
         <View className="flex-row items-center justify-between gap-2">

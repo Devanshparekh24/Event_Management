@@ -18,6 +18,7 @@ export default function GuestRsvpScreen() {
 
   return (
     <ScreenShell
+      showBack
       badge="RSVP & Stay"
       subtitle={activeHousehold.groupName}
       title="Confirm Attendance"

@@ -1,12 +1,5 @@
 import { Tabs } from 'expo-router/js-tabs';
-import {
-  Briefcase,
-  CalendarPlus,
-  CarFront,
-  LayoutDashboard,
-  Users,
-  Utensils,
-} from 'lucide-react-native';
+import { Home, Settings } from 'lucide-react-native';
 
 import { useTabBarOptions } from '@/hooks/use-tab-bar-options';
 
@@ -20,52 +13,16 @@ export default function HostTabsLayout() {
         options={{
           title: 'Home',
           tabBarIcon: ({ color, size }) => (
-            <LayoutDashboard color={color} size={size ?? 18} />
+            <Home color={color} size={size ?? 19} />
           ),
         }}
       />
       <Tabs.Screen
-        name="sub-events"
+        name="settings"
         options={{
-          title: 'Sub-Events',
+          title: 'Settings',
           tabBarIcon: ({ color, size }) => (
-            <CalendarPlus color={color} size={size ?? 18} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="guests"
-        options={{
-          title: 'Guests',
-          tabBarIcon: ({ color, size }) => (
-            <Users color={color} size={size ?? 18} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="operations"
-        options={{
-          title: 'Pickup/Room',
-          tabBarIcon: ({ color, size }) => (
-            <CarFront color={color} size={size ?? 18} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="caterer"
-        options={{
-          title: 'Caterer',
-          tabBarIcon: ({ color, size }) => (
-            <Utensils color={color} size={size ?? 18} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="vendors"
-        options={{
-          title: 'Vendors',
-          tabBarIcon: ({ color, size }) => (
-            <Briefcase color={color} size={size ?? 18} />
+            <Settings color={color} size={size ?? 19} />
           ),
         }}
       />

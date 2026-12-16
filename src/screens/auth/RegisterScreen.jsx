@@ -1,12 +1,16 @@
 import { router } from 'expo-router';
 import { Briefcase, Crown, Sparkles, Ticket } from 'lucide-react-native';
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
-import { AppButton } from '@/components/ui/AppButton';
-import { AppInput } from '@/components/ui/AppInput';
-import { ScreenShell } from '@/components/ui/ScreenShell';
-import { SectionCard } from '@/components/ui/SectionCard';
+import {
+  AppButton,
+  AppInput,
+  HeroBannerCard,
+  ScreenShell,
+  SectionCard,
+  SelectableCard,
+} from '@/components/common';
 import { registerSchema } from '@/schemas/auth.schema';
 import { useAppStore } from '@/store/use-app-store';
 import { validateWithZod } from '@/utils/validation';
@@ -75,20 +79,18 @@ export default function RegisterScreen() {
       showRoleSwitcher
       gap={14}
     >
-      <View className="bg-navy-900 dark:bg-navy-950 rounded-2xl p-4 gap-1.5 border border-navy-800">
-        <View className="flex-row items-center justify-between">
-          <Text className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">
-            Universal User Account
-          </Text>
-          <Sparkles color="#FBBF24" size={16} />
+      <HeroBannerCard
+        badge="Universal User Account"
+        title="One Verified Number for Every Celebration"
+        subtitle="Register once with mobile OTP to host events, manage budgets, or auto-sync family invites."
+        icon={<Sparkles color="#FBBF24" size={16} />}
+      >
+        <View className="flex-row gap-1.5 pt-1">
+          <View className="flex-1 h-1.5 rounded-full bg-amber-400" />
+          <View className="flex-1 h-1.5 rounded-full bg-white/20" />
+          <View className="flex-1 h-1.5 rounded-full bg-white/20" />
         </View>
-        <Text className="text-lg font-bold text-white">
-          One Verified Number for Every Celebration
-        </Text>
-        <Text className="text-xs text-slate-300">
-          Register once with mobile OTP to host events, manage budgets, or auto-sync family invites.
-        </Text>
-      </View>
+      </HeroBannerCard>
 
       <SectionCard className="gap-3">
         <AppInput
@@ -126,7 +128,7 @@ export default function RegisterScreen() {
           </View>
         </View>
 
-        <View className="gap-1.5 pt-1">
+        <View className="gap-2 pt-1">
           <Text className="text-xs font-bold text-navy-900 dark:text-white">
             How will you use UtsavOps?
           </Text>
@@ -134,36 +136,19 @@ export default function RegisterScreen() {
             const active = regFlow.primaryIntent === item.id;
             const IntentIcon = item.Icon;
             return (
-              <Pressable
+              <SelectableCard
                 key={item.id}
+                title={item.title}
+                subtitle={item.desc}
+                selected={active}
                 onPress={() => updateRegFlow({ primaryIntent: item.id })}
-                className={`p-3 rounded-xl border flex-row items-center gap-2.5 ${
-                  active
-                    ? 'bg-navy-50 dark:bg-navy-900/60 border-navy-900 dark:border-amber-500'
-                    : 'bg-slate-50 dark:bg-slate-800/70 border-slate-200 dark:border-slate-700'
-                }`}
-              >
-                <View
-                  className={`w-8 h-8 rounded-xl items-center justify-center ${
-                    active
-                      ? 'bg-navy-900 dark:bg-amber-500'
-                      : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700'
-                  }`}
-                >
+                icon={
                   <IntentIcon
                     color={active ? '#FBBF24' : '#64748B'}
                     size={16}
                   />
-                </View>
-                <View className="flex-1">
-                  <Text className="text-xs font-extrabold text-navy-900 dark:text-white">
-                    {item.title}
-                  </Text>
-                  <Text className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
-                    {item.desc}
-                  </Text>
-                </View>
-              </Pressable>
+                }
+              />
             );
           })}
         </View>

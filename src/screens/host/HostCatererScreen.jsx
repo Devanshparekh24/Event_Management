@@ -38,6 +38,7 @@ export default function HostCatererScreen() {
 
   return (
     <ScreenShell
+      showBack
       badge="Live Plates"
       subtitle={activeTemplate.title}
       title="Caterer Plate Calculator"

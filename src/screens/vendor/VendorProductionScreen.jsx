@@ -21,6 +21,7 @@ export default function VendorProductionScreen() {
 
   return (
     <ScreenShell
+      showBack
       badge="Decor / AV / Artists"
       subtitle="Upload photo proof upon milestone completion"
       title="Stage & Production"

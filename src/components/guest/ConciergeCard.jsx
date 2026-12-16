@@ -1,4 +1,8 @@
+import { PhoneCall } from 'lucide-react-native';
 import { Text, View } from 'react-native';
+
+import { HeroBannerCard } from '@/components/common/HeroBannerCard';
+import { StatStrip } from '@/components/common/StatStrip';
 
 export function ConciergeCard({
   household,
@@ -8,46 +12,38 @@ export function ConciergeCard({
   chiefCoordinator,
 }) {
   return (
-    <View className="bg-navy-900 dark:bg-navy-950 rounded-2xl p-4 gap-3 border border-navy-800">
-      <View className="flex-row items-start justify-between">
-        <View className="flex-1">
-          <Text className="text-[10px] font-bold uppercase tracking-wider text-amber-400">
-            Welcome, {household.captain}
-          </Text>
-          <Text className="text-base font-extrabold text-white mt-0.5">
-            {household.groupName}
-          </Text>
-          <Text className="text-[11px] text-slate-300">
-            {household.paxCount} Members •{' '}
-            {household.stayType === 'RESIDING' ? 'In-House Guest' : 'Local Visiting Guest'}
-          </Text>
-        </View>
-        <View className="px-2 py-1 rounded-xl bg-white/10">
-          <Text className="text-amber-300 text-[10px] font-bold">{city}</Text>
-        </View>
-      </View>
-
-      <View className="flex-row gap-2 pt-2 border-t border-white/15">
-        <View className="flex-1 bg-white/10 rounded-xl p-2.5">
-          <Text className="text-[9px] uppercase text-slate-300">Hotel Room</Text>
-          <Text className="font-extrabold text-white text-sm mt-0.5">{roomLabel}</Text>
-        </View>
-        <View className="flex-1 bg-white/10 rounded-xl p-2.5">
-          <Text className="text-[9px] uppercase text-slate-300">Station Pickup</Text>
-          <Text className="font-extrabold text-emerald-300 text-xs mt-0.5">{pickupLabel}</Text>
-        </View>
-      </View>
+    <HeroBannerCard
+      badge={`Welcome, ${household.captain}`}
+      rightBadge={city}
+      title={household.groupName}
+      subtitle={`${household.paxCount} Members • ${
+        household.stayType === 'RESIDING' ? 'In-House Guest' : 'Local Visiting Guest'
+      }`}
+    >
+      <StatStrip
+        variant="glass"
+        className="pt-2 border-t border-white/15"
+        items={[
+          { label: 'Hotel Room', value: roomLabel, tone: 'light' },
+          { label: 'Station Pickup', value: pickupLabel, tone: 'emerald' },
+        ]}
+      />
 
       {chiefCoordinator ? (
-        <View className="bg-white/10 rounded-xl p-2.5">
-          <Text className="text-[9px] uppercase text-amber-300 font-bold">
-            Chief Coordinator Helpdesk
-          </Text>
-          <Text className="font-bold text-white text-xs mt-0.5">
-            {chiefCoordinator.contact} ({chiefCoordinator.name}) • {chiefCoordinator.phone}
-          </Text>
+        <View className="bg-white/10 border border-white/10 rounded-2xl p-3 flex-row items-center gap-2.5">
+          <View className="w-8 h-8 rounded-xl bg-emerald-500/20 items-center justify-center">
+            <PhoneCall color="#6EE7B7" size={14} />
+          </View>
+          <View className="flex-1">
+            <Text className="text-[9.5px] uppercase text-amber-300 font-extrabold tracking-wider">
+              Chief Coordinator Helpdesk
+            </Text>
+            <Text className="font-bold text-white text-xs mt-0.5">
+              {chiefCoordinator.contact} ({chiefCoordinator.name}) • {chiefCoordinator.phone}
+            </Text>
+          </View>
         </View>
       ) : null}
-    </View>
+    </HeroBannerCard>
   );
 }

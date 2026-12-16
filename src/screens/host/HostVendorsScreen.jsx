@@ -43,6 +43,7 @@ export default function HostVendorsScreen() {
 
   return (
     <ScreenShell
+      showBack
       badge={`${serviceCategories.length} Categories`}
       subtitle="Deliverables & Ledger"
       title="Service Providers"

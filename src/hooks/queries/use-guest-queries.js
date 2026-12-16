@@ -33,6 +33,34 @@ export function useAddHouseholdMutation() {
   });
 }
 
+export function useUpdateHouseholdMutation() {
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: utsavApi.updateHousehold,
+    onSuccess: (households) => {
+      qc.setQueryData(queryKeys.households, households);
+    },
+  });
+}
+
+export function useDeleteHouseholdMutation() {
+  const qc = useQueryClient();
+  const selectedHouseholdId = useAppStore((s) => s.selectedHouseholdId);
+  const setSelectedHouseholdId = useAppStore((s) => s.setSelectedHouseholdId);
+
+  return useMutation({
+    mutationFn: utsavApi.deleteHousehold,
+    onSuccess: ({ households, rooms }, deletedId) => {
+      qc.setQueryData(queryKeys.households, households);
+      qc.setQueryData(queryKeys.rooms, rooms);
+      if (selectedHouseholdId === deletedId) {
+        setSelectedHouseholdId(households[0]?.id || '');
+      }
+    },
+  });
+}
+
 export function useToggleStayMutation() {
   const qc = useQueryClient();
   const showToast = useAppStore((s) => s.showToast);
@@ -69,6 +97,39 @@ export function useScanDocumentMutation() {
 
   return useMutation({
     mutationFn: utsavApi.scanHouseholdDocument,
+    onSuccess: (households) => {
+      qc.setQueryData(queryKeys.households, households);
+    },
+  });
+}
+
+export function useAddHouseholdGuestsMutation() {
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: utsavApi.addHouseholdGuests,
+    onSuccess: (households) => {
+      qc.setQueryData(queryKeys.households, households);
+    },
+  });
+}
+
+export function useUpdateHouseholdGuestMutation() {
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: utsavApi.updateHouseholdGuest,
+    onSuccess: (households) => {
+      qc.setQueryData(queryKeys.households, households);
+    },
+  });
+}
+
+export function useDeleteHouseholdGuestMutation() {
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: utsavApi.deleteHouseholdGuest,
     onSuccess: (households) => {
       qc.setQueryData(queryKeys.households, households);
     },

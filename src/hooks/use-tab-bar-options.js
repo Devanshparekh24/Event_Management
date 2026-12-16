@@ -13,7 +13,7 @@ export function useTabBarOptions({ compactLabel = false } = {}) {
     Platform.OS === 'android'
       ? Math.max(insets.bottom, 12)
       : insets.bottom;
-  const baseHeight = isWide ? 62 : 56;
+  const baseHeight = isWide ? 64 : 58;
   const labelSize = compactLabel
     ? isSmallPhone
       ? 8.5
@@ -36,10 +36,17 @@ export function useTabBarOptions({ compactLabel = false } = {}) {
       tabBarLabelStyle: {
         fontSize: labelSize,
         fontWeight: '700',
+        letterSpacing: -0.2,
       },
       tabBarStyle: {
         backgroundColor: colors.tabBarBg,
         borderTopColor: colors.tabBarBorder,
+        borderTopWidth: 1,
+        elevation: 10,
+        shadowColor: '#0F213E',
+        shadowOpacity: 0.06,
+        shadowRadius: 12,
+        shadowOffset: { width: 0, height: -4 },
         height: baseHeight + bottomInset,
         paddingTop: 6,
         paddingBottom: Math.max(bottomInset, 6),

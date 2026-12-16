@@ -3,6 +3,7 @@ import { ArrowLeft, BadgeCheck, ShieldCheck } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
+import { HeroBannerCard } from '@/components/common';
 import { AppButton } from '@/components/ui/AppButton';
 import { ScreenShell } from '@/components/ui/ScreenShell';
 import { SectionCard } from '@/components/ui/SectionCard';
@@ -56,31 +57,32 @@ export default function OtpVerificationScreen() {
       keyboardAvoiding
       gap={14}
     >
+      <HeroBannerCard
+        badge="OTP Security Check"
+        title="Confirm Your Mobile"
+        subtitle={`Enter the 6-digit verification code sent to ${regFlow.countryCode} ${regFlow.mobile}.`}
+        icon={<ShieldCheck color="#FBBF24" size={16} />}
+      >
+        <View className="flex-row gap-1.5 pt-1">
+          <View className="flex-1 h-1.5 rounded-full bg-emerald-400" />
+          <View className="flex-1 h-1.5 rounded-full bg-amber-400" />
+          <View className="flex-1 h-1.5 rounded-full bg-white/20" />
+        </View>
+      </HeroBannerCard>
+
       <SectionCard className="gap-4">
         <Pressable
           onPress={() => router.back()}
-          className="flex-row items-center gap-1"
+          className="flex-row items-center gap-1.5 self-start px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800"
         >
-          <ArrowLeft color={isDark ? '#FBBF24' : '#1B365D'} size={14} />
-          <Text className="text-xs font-bold text-navy-900 dark:text-amber-300">
+          <ArrowLeft color={isDark ? '#FBBF24' : '#1B365D'} size={13} />
+          <Text className="text-[11px] font-bold text-navy-900 dark:text-amber-300">
             Edit Mobile
           </Text>
         </Pressable>
 
-        <View className="items-center gap-1.5">
-          <View className="w-12 h-12 rounded-2xl bg-navy-900 items-center justify-center">
-            <ShieldCheck color="#FBBF24" size={24} />
-          </View>
-          <Text className="text-base font-extrabold text-navy-900 dark:text-white">
-            Confirm Mobile Number
-          </Text>
-          <Text className="text-xs text-slate-500 dark:text-slate-400 text-center">
-            Enter the 6-digit OTP sent to {regFlow.countryCode} {regFlow.mobile}
-          </Text>
-        </View>
-
-        <View className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-700/50 flex-row items-center justify-between">
-          <Text className="text-[11px] font-bold text-amber-950 dark:text-amber-200">
+        <View className="p-3 rounded-2xl bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-700/50 flex-row items-center justify-between">
+          <Text className="text-xs font-bold text-amber-950 dark:text-amber-200">
             Demo SMS Code: {regFlow.generatedOtp}
           </Text>
           <Pressable
@@ -88,15 +90,15 @@ export default function OtpVerificationScreen() {
               setOtpError(null);
               updateRegFlow({ enteredOtp: regFlow.generatedOtp.split('') });
             }}
-            className="px-2.5 py-1 rounded-lg bg-amber-500"
+            className="px-3 py-1.5 rounded-xl bg-amber-500"
           >
-            <Text className="text-navy-950 font-extrabold text-[10px]">
+            <Text className="text-navy-950 font-extrabold text-[11px]">
               Auto-Fill
             </Text>
           </Pressable>
         </View>
 
-        <View className="gap-1.5">
+        <View className="gap-2">
           <View className="flex-row gap-2 justify-between">
             {[0, 1, 2, 3, 4, 5].map((idx) => (
               <TextInput
@@ -108,10 +110,12 @@ export default function OtpVerificationScreen() {
                   setOtpError(null);
                   setEnteredOtpDigit(idx, val.replace(/\D/g, '').slice(-1));
                 }}
-                className={`flex-1 h-12 text-center text-lg font-extrabold rounded-xl border-2 bg-navy-50/40 dark:bg-slate-800 text-navy-900 dark:text-white ${
+                className={`flex-1 h-13 text-center text-lg font-extrabold rounded-2xl border-2 bg-slate-50 dark:bg-slate-800 text-navy-900 dark:text-white ${
                   otpError
                     ? 'border-rose-500 dark:border-rose-400'
-                    : 'border-navy-900 dark:border-amber-500'
+                    : regFlow.enteredOtp[idx]
+                    ? 'border-navy-900 dark:border-amber-400'
+                    : 'border-slate-200 dark:border-slate-700'
                 }`}
               />
             ))}

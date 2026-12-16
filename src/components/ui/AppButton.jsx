@@ -1,38 +1,45 @@
-import { Pressable, Text } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
+import { TouchableRipple } from 'react-native-paper';
 
 const VARIANT_STYLES = {
   primary: {
-    container: 'bg-navy-900 dark:bg-navy-700',
+    container: 'bg-navy-900 dark:bg-navy-700 shadow-sm',
     text: 'text-white',
+    ripple: 'rgba(255,255,255,0.18)',
   },
   accent: {
-    container: 'bg-amber-500',
+    container: 'bg-amber-500 shadow-sm',
     text: 'text-navy-950',
+    ripple: 'rgba(15,33,62,0.14)',
   },
   success: {
-    container: 'bg-emerald-600',
+    container: 'bg-emerald-600 shadow-sm',
     text: 'text-white',
+    ripple: 'rgba(255,255,255,0.2)',
   },
   outline: {
     container:
-      'bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700',
+      'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700',
     text: 'text-navy-900 dark:text-slate-100',
+    ripple: 'rgba(27,54,93,0.1)',
   },
   subtle: {
     container:
-      'bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700',
+      'bg-slate-100 dark:bg-slate-800/90 border border-slate-200/70 dark:border-slate-700',
     text: 'text-slate-800 dark:text-slate-200',
+    ripple: 'rgba(27,54,93,0.08)',
   },
   danger: {
-    container: 'bg-rose-600',
+    container: 'bg-rose-600 shadow-sm',
     text: 'text-white',
+    ripple: 'rgba(255,255,255,0.2)',
   },
 };
 
 const SIZE_STYLES = {
-  sm: { container: 'px-2.5 py-1.5 rounded-xl', text: 'text-[10px]' },
-  md: { container: 'px-3 py-2.5 rounded-xl', text: 'text-xs' },
-  lg: { container: 'px-4 py-3 rounded-2xl', text: 'text-xs' },
+  sm: { container: 'px-3 py-1.5', radius: 'rounded-xl', text: 'text-[10.5px]' },
+  md: { container: 'px-3.5 py-2.5', radius: 'rounded-xl', text: 'text-xs' },
+  lg: { container: 'px-4 py-3.5', radius: 'rounded-2xl', text: 'text-xs' },
 };
 
 export function AppButton({
@@ -43,6 +50,8 @@ export function AppButton({
   leftIcon,
   rightIcon,
   fullWidth = true,
+  loading = false,
+  disabled = false,
   className = '',
   textClassName = '',
 }) {
@@ -50,15 +59,29 @@ export function AppButton({
   const s = SIZE_STYLES[size] || SIZE_STYLES.lg;
 
   return (
-    <Pressable
-      onPress={onPress}
-      className={`${fullWidth ? 'w-full' : ''} flex-row items-center justify-center gap-1.5 ${v.container} ${s.container} ${className}`}
+    <View
+      className={`${fullWidth ? 'w-full' : ''} overflow-hidden ${s.radius} ${v.container} ${
+        disabled || loading ? 'opacity-60' : ''
+      } ${className}`}
     >
-      {leftIcon}
-      <Text className={`font-extrabold ${v.text} ${s.text} ${textClassName}`}>
-        {label}
-      </Text>
-      {rightIcon}
-    </Pressable>
+      <TouchableRipple
+        onPress={onPress}
+        disabled={disabled || loading}
+        rippleColor={v.ripple}
+        className={`flex-row items-center justify-center gap-1.5 ${s.container}`}
+      >
+        <View className="flex-row items-center justify-center gap-1.5">
+          {loading ? (
+            <ActivityIndicator size="small" color="#FFFFFF" />
+          ) : (
+            leftIcon
+          )}
+          <Text className={`font-extrabold tracking-tight ${v.text} ${s.text} ${textClassName}`}>
+            {label}
+          </Text>
+          {rightIcon}
+        </View>
+      </TouchableRipple>
+    </View>
   );
 }

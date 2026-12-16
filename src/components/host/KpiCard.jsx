@@ -1,4 +1,4 @@
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { SectionCard } from '@/components/ui/SectionCard';
 
@@ -10,6 +10,7 @@ export function KpiCard({
   subtitleTone = 'emerald',
   icon,
   iconBgClass = 'bg-navy-50 dark:bg-navy-900/50',
+  onPress,
 }) {
   const toneClass =
     subtitleTone === 'rose'
@@ -18,31 +19,39 @@ export function KpiCard({
         ? 'text-amber-700 dark:text-amber-400'
         : 'text-emerald-700 dark:text-emerald-400';
 
-  return (
-    <SectionCard className="flex-1">
-      <View className="flex-row items-center justify-between gap-1">
-        <Text className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 flex-1">
+  const card = (
+    <SectionCard className="flex-1 justify-between">
+      <View className="flex-row items-center justify-between gap-1.5">
+        <Text className="text-[11px] font-bold text-slate-500 dark:text-slate-400 flex-1">
           {label}
         </Text>
         {icon ? (
-          <View className={`w-7 h-7 rounded-xl items-center justify-center ${iconBgClass}`}>
+          <View className={`w-8 h-8 rounded-2xl items-center justify-center ${iconBgClass}`}>
             {icon}
           </View>
         ) : null}
       </View>
-      <View className="mt-1.5 flex-row items-baseline gap-1">
-        <Text className="text-2xl font-extrabold text-navy-900 dark:text-white">
+      <View className="mt-2 flex-row items-baseline gap-1.5">
+        <Text className="text-2xl font-extrabold text-navy-900 dark:text-white tracking-tight">
           {value}
         </Text>
         {unit ? (
-          <Text className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+          <Text className="text-[11px] font-semibold text-slate-400 dark:text-slate-500">
             {unit}
           </Text>
         ) : null}
       </View>
       {subtitle ? (
-        <Text className={`text-[10px] font-semibold mt-1 ${toneClass}`}>{subtitle}</Text>
+        <Text className={`text-[10px] font-bold mt-1.5 ${toneClass}`}>{subtitle}</Text>
       ) : null}
     </SectionCard>
+  );
+
+  if (!onPress) return card;
+
+  return (
+    <Pressable onPress={onPress} className="flex-1">
+      {card}
+    </Pressable>
   );
 }

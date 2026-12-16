@@ -14,6 +14,7 @@ export function useEventTemplatesQuery() {
 }
 
 export function useActiveEvent() {
+  const qc = useQueryClient();
   const { data: eventTemplates = INITIAL_EVENT_TEMPLATES } =
     useEventTemplatesQuery();
   const eventTemplateKey = useAppStore((s) => s.eventTemplateKey);
@@ -22,25 +23,50 @@ export function useActiveEvent() {
   const setCatererMeal = useAppStore((s) => s.setCatererMeal);
   const showToast = useAppStore((s) => s.showToast);
 
-  const activeTemplate = eventTemplates[eventTemplateKey];
+  const eventKeys = Object.keys(eventTemplates);
+  const resolvedKey = eventTemplates[eventTemplateKey]
+    ? eventTemplateKey
+    : eventKeys[0];
+  const activeTemplate = eventTemplates[resolvedKey];
+  const eventList = eventKeys.map((key) => ({
+    key,
+    ...eventTemplates[key],
+  }));
 
-  const switchTemplate = (key) => {
-    const tpl = eventTemplates[key];
+  const switchTemplate = (key, { silent = false } = {}) => {
+    const latestTemplates =
+      qc.getQueryData(queryKeys.eventTemplates) || eventTemplates;
+    const tpl = latestTemplates[key];
     if (!tpl) return;
     setEventTemplateKey(key);
     if (tpl.subEvents.length > 0) {
       setCatererDate(tpl.subEvents[0].date);
       setCatererMeal(tpl.subEvents[0].meals[0] || 'Dinner');
     }
-    showToast(`Switched event to ${tpl.title}`);
+    if (!silent) {
+      showToast(`Switched event to ${tpl.title}`);
+    }
   };
 
   return {
     eventTemplates,
-    eventTemplateKey,
+    eventList,
+    eventTemplateKey: resolvedKey,
     activeTemplate,
     switchTemplate,
   };
+}
+
+export function useCreateEventsMutation() {
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: utsavApi.createEvents,
+    onSuccess: ({ eventTemplates, households }) => {
+      qc.setQueryData(queryKeys.eventTemplates, eventTemplates);
+      qc.setQueryData(queryKeys.households, households);
+    },
+  });
 }
 
 export function useUpdateEventMutation() {
@@ -54,11 +80,45 @@ export function useUpdateEventMutation() {
   });
 }
 
+export function useDeleteEventMutation() {
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: utsavApi.deleteEvent,
+    onSuccess: ({ eventTemplates }) => {
+      qc.setQueryData(queryKeys.eventTemplates, eventTemplates);
+    },
+  });
+}
+
 export function useAddSubEventMutation() {
   const qc = useQueryClient();
 
   return useMutation({
     mutationFn: utsavApi.addSubEvent,
+    onSuccess: ({ eventTemplates, households }) => {
+      qc.setQueryData(queryKeys.eventTemplates, eventTemplates);
+      qc.setQueryData(queryKeys.households, households);
+    },
+  });
+}
+
+export function useUpdateSubEventMutation() {
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: utsavApi.updateSubEvent,
+    onSuccess: ({ eventTemplates }) => {
+      qc.setQueryData(queryKeys.eventTemplates, eventTemplates);
+    },
+  });
+}
+
+export function useDeleteSubEventMutation() {
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: utsavApi.deleteSubEvent,
     onSuccess: ({ eventTemplates, households }) => {
       qc.setQueryData(queryKeys.eventTemplates, eventTemplates);
       qc.setQueryData(queryKeys.households, households);

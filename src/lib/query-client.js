@@ -15,6 +15,7 @@ export const queryKeys = {
   eventTemplates: ['eventTemplates'],
   households: ['households'],
   pickupTrips: ['pickupTrips'],
+  vehicles: ['vehicles'],
   rooms: ['rooms'],
   vendors: ['vendors'],
 };

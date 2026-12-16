@@ -34,7 +34,13 @@
           "imageWidth": 76
         }
       ],
-      "expo-status-bar"
+      "expo-status-bar",
+      [
+        "expo-contacts",
+        {
+          "contactsPermission": "Allow UtsavOps to access your contacts to import event guests."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

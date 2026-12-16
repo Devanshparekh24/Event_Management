@@ -8,6 +8,7 @@ export function ScreenShell({
   title,
   subtitle,
   rightSlot,
+  showBack = false,
   showThemeToggle = true,
   showRoleSwitcher = false,
   narrow = false,
@@ -24,6 +25,7 @@ export function ScreenShell({
         title={title}
         subtitle={subtitle}
         rightSlot={rightSlot}
+        showBack={showBack}
         showThemeToggle={showThemeToggle}
         showRoleSwitcher={showRoleSwitcher}
       />

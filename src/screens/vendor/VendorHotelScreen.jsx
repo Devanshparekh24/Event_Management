@@ -18,6 +18,7 @@ export default function VendorHotelScreen() {
 
   return (
     <ScreenShell
+      showBack
       badge="Hotel Front Desk"
       subtitle="Pre-verified guest IDs"
       title="Express Check-In Pack"

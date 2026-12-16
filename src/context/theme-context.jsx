@@ -1,6 +1,8 @@
 import { useColorScheme as useNativeWindColorScheme } from 'nativewind';
 import { createContext, useCallback, useContext, useState } from 'react';
 
+import { paperDarkTheme, paperLightTheme } from '@/constants/paper-theme';
+
 const ThemeContext = createContext(null);
 
 const PALETTES = {
@@ -43,6 +45,7 @@ export function AppThemeProvider({ children }) {
   const resolvedScheme = colorScheme === 'dark' ? 'dark' : 'light';
   const isDark = resolvedScheme === 'dark';
   const colors = PALETTES[resolvedScheme];
+  const paperTheme = isDark ? paperDarkTheme : paperLightTheme;
 
   const setThemeMode = useCallback(
     (mode) => {
@@ -65,6 +68,7 @@ export function AppThemeProvider({ children }) {
         colorScheme: resolvedScheme,
         isDark,
         colors,
+        paperTheme,
         setThemeMode,
         toggleTheme,
       }}

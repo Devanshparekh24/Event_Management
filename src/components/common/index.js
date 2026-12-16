@@ -1,4 +1,6 @@
+export { AppModal } from './AppModal';
 export { HeroBannerCard } from './HeroBannerCard';
+export { HomeMenuGrid } from './HomeMenuGrid';
 export { InfoRow } from './InfoRow';
 export { SegmentedTabs } from './SegmentedTabs';
 export { SelectableCard } from './SelectableCard';

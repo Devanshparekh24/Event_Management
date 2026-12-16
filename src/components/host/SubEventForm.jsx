@@ -10,14 +10,36 @@ import { subEventSchema } from '@/schemas/event.schema';
 import { useAppStore } from '@/store/use-app-store';
 import { validateWithZod } from '@/utils/validation';
 
-export function SubEventForm({ onSubmit }) {
+export function SubEventForm({
+  initialValues = null,
+  venueFallback = '',
+  submitLabel,
+  onSubmit,
+  onCancel,
+  embedded = false,
+  loading = false,
+}) {
   const showToast = useAppStore((s) => s.showToast);
-  const [title, setTitle] = useState('Royal Sufi Sundowner & After-Party');
-  const [date, setDate] = useState('28 Jan');
-  const [time, setTime] = useState('04:30 PM');
-  const [venueArea, setVenueArea] = useState('Darbar Courtyard Lawn');
-  const [dress, setDress] = useState('Royal Pastel & Bandhgala');
-  const [selectedMeals, setSelectedMeals] = useState(['Lunch', 'Dinner']);
+  const isEditing = Boolean(initialValues);
+  const [title, setTitle] = useState(
+    initialValues?.name ?? 'Royal Sufi Sundowner & After-Party',
+  );
+  const [date, setDate] = useState(initialValues?.date ?? '28 Jan');
+  const [time, setTime] = useState(initialValues?.time ?? '04:30 PM');
+  const [venueArea, setVenueArea] = useState(
+    initialValues?.venueArea ?? (venueFallback || 'Darbar Courtyard Lawn'),
+  );
+  const [dress, setDress] = useState(
+    initialValues?.dress ?? 'Royal Pastel & Bandhgala',
+  );
+  const [expectedPax, setExpectedPax] = useState(
+    initialValues?.expectedPax !== undefined && initialValues?.expectedPax !== null
+      ? String(initialValues.expectedPax)
+      : '',
+  );
+  const [selectedMeals, setSelectedMeals] = useState(
+    initialValues?.meals?.length ? initialValues.meals : ['Lunch', 'Dinner'],
+  );
   const [errors, setErrors] = useState({});
 
   const toggleMeal = (meal) => {
@@ -34,6 +56,7 @@ export function SubEventForm({ onSubmit }) {
       time,
       venueArea,
       dress,
+      expectedPax,
       meals: selectedMeals,
     });
 
@@ -47,11 +70,14 @@ export function SubEventForm({ onSubmit }) {
     onSubmit(result.data);
   };
 
-  return (
-    <SectionCard className="border-2 border-amber-400 gap-2.5">
-      <Text className="text-sm font-extrabold text-navy-900 dark:text-white">
-        Add Sub-Event Blueprint
-      </Text>
+  const formBody = (
+    <View className="gap-3">
+      {!embedded ? (
+        <Text className="text-sm font-extrabold text-navy-900 dark:text-white">
+          {isEditing ? 'Edit Sub-Event Blueprint' : 'Add Sub-Event Blueprint'}
+        </Text>
+      ) : null}
+
       <AppInput
         label="Sub-Event Name"
         required
@@ -97,16 +123,31 @@ export function SubEventForm({ onSubmit }) {
         placeholder="Venue Area"
         error={errors.venueArea}
       />
-      <AppInput
-        label="Dress Code"
-        value={dress}
-        onChangeText={(val) => {
-          setErrors((e) => ({ ...e, dress: undefined }));
-          setDress(val);
-        }}
-        placeholder="Dress Code"
-        error={errors.dress}
-      />
+      <View className="flex-row gap-2">
+        <AppInput
+          label="Dress Code"
+          value={dress}
+          onChangeText={(val) => {
+            setErrors((e) => ({ ...e, dress: undefined }));
+            setDress(val);
+          }}
+          placeholder="Dress Code"
+          error={errors.dress}
+          className="flex-1"
+        />
+        <AppInput
+          label="Expected Pax"
+          value={expectedPax}
+          onChangeText={(val) => {
+            setErrors((e) => ({ ...e, expectedPax: undefined }));
+            setExpectedPax(val.replace(/[^\d]/g, ''));
+          }}
+          placeholder="Auto (RSVP)"
+          keyboardType="number-pad"
+          error={errors.expectedPax}
+          className="w-28"
+        />
+      </View>
 
       <View className="gap-1.5">
         <Text className="text-xs font-bold text-slate-700 dark:text-slate-300">
@@ -126,7 +167,41 @@ export function SubEventForm({ onSubmit }) {
         ) : null}
       </View>
 
-      <AppButton label="Save Sub-Event & Sync" onPress={handleSave} variant="primary" />
+      <View className="flex-row gap-2 pt-1">
+        {onCancel ? (
+          <AppButton
+            label="Cancel"
+            onPress={onCancel}
+            variant="outline"
+            size="md"
+            fullWidth={false}
+            disabled={loading}
+            className="flex-1"
+          />
+        ) : null}
+        <AppButton
+          label={
+            submitLabel ||
+            (isEditing ? 'Save Changes' : 'Save Sub-Event & Sync')
+          }
+          onPress={handleSave}
+          variant="primary"
+          size="md"
+          fullWidth={!onCancel}
+          loading={loading}
+          className={onCancel ? 'flex-1' : ''}
+        />
+      </View>
+    </View>
+  );
+
+  if (embedded) {
+    return formBody;
+  }
+
+  return (
+    <SectionCard className="border-2 border-amber-400">
+      {formBody}
     </SectionCard>
   );
 }

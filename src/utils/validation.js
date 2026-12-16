@@ -11,9 +11,16 @@ export function validateWithZod(schema, payload) {
 
   const errors = {};
   for (const issue of result.error.issues) {
-    const field = issue.path[0] ? String(issue.path[0]) : '_form';
-    if (!errors[field]) {
-      errors[field] = issue.message;
+    const fullPath = issue.path.length
+      ? issue.path.map(String).join('.')
+      : '_form';
+    const topField = issue.path.length ? String(issue.path[0]) : '_form';
+
+    if (!errors[fullPath]) {
+      errors[fullPath] = issue.message;
+    }
+    if (!errors[topField]) {
+      errors[topField] = issue.message;
     }
   }
 

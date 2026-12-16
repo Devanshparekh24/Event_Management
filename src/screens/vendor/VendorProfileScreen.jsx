@@ -21,7 +21,7 @@ import {
 import { useAppStore } from '@/store/use-app-store';
 import { validateWithZod } from '@/utils/validation';
 
-export default function VendorProfileScreen() {
+export default function VendorProfileScreen({ embedded = false }) {
   const { data: vendors = [] } = useVendorsQuery();
   const addVendorMutation = useAddVendorMutation();
   const updateVendorMutation = useUpdateVendorMutation();
@@ -105,14 +105,8 @@ export default function VendorProfileScreen() {
     }
   };
 
-  return (
-    <ScreenShell
-      badge="Vendor Profile"
-      subtitle="Multi-category & custom services"
-      title="Profile & Registration"
-      narrow
-      keyboardAvoiding
-    >
+  const formBody = (
+    <>
       <SegmentedTabs
         value={mode}
         onChange={setMode}
@@ -234,6 +228,22 @@ export default function VendorProfileScreen() {
           className="mt-1"
         />
       </SectionCard>
+    </>
+  );
+
+  if (embedded) {
+    return <View className="gap-3">{formBody}</View>;
+  }
+
+  return (
+    <ScreenShell
+      badge="Vendor Profile"
+      subtitle="Multi-category & custom services"
+      title="Profile & Registration"
+      narrow
+      keyboardAvoiding
+    >
+      {formBody}
     </ScreenShell>
   );
 }

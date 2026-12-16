@@ -1,5 +1,8 @@
+import { router } from 'expo-router';
+import { CalendarCheck, FileCheck2 } from 'lucide-react-native';
 import { Text, View } from 'react-native';
 
+import { HomeMenuGrid } from '@/components/common';
 import { ConciergeCard } from '@/components/guest/ConciergeCard';
 import { Badge } from '@/components/ui/Badge';
 import { ChipSelector } from '@/components/ui/ChipSelector';
@@ -71,6 +74,35 @@ export default function GuestConciergeScreen() {
         roomLabel={roomLabel}
         pickupLabel={pickupLabel}
         chiefCoordinator={chiefCoordinator}
+      />
+
+      <HomeMenuGrid
+        title="Guest Actions"
+        onSelect={(route) => router.push(route)}
+        phoneColumns={2}
+        tabletColumns={2}
+        items={[
+          {
+            key: '/guest/rsvp',
+            title: 'RSVP & Stay',
+            subtitle: 'Function attendance & stay mode',
+            badge: activeHousehold.stayType,
+            badgeTone: activeHousehold.stayType === 'RESIDING' ? 'emerald' : 'amber',
+            Icon: CalendarCheck,
+            iconColor: '#059669',
+            iconBgClass: 'bg-emerald-50 dark:bg-emerald-500/20',
+          },
+          {
+            key: '/guest/documents',
+            title: 'Tickets & IDs',
+            subtitle: 'Upload PNRs, members & Gov IDs',
+            badge: activeHousehold.idStatus,
+            badgeTone: activeHousehold.idStatus === 'VERIFIED' ? 'emerald' : 'rose',
+            Icon: FileCheck2,
+            iconColor: '#D97706',
+            iconBgClass: 'bg-amber-50 dark:bg-amber-500/20',
+          },
+        ]}
       />
 
       {assignedTrip && assignedTrip.dispatched ? (
