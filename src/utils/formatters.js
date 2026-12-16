@@ -1,7 +1,0 @@
-export function formatInr(amount) {
-  return `₹${Number(amount || 0).toLocaleString('en-IN')}`;
-}
-
-export function formatLakhs(amount) {
-  return `₹${(Number(amount || 0) / 100000).toFixed(2)}L`;
-}
