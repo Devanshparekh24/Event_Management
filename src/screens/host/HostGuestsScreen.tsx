@@ -1,13 +1,12 @@
-import { AlertTriangle, Pencil, Trash2, UserPlus } from 'lucide-react-native';
+import { Pencil, UserPlus } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
-import { Text, View } from 'react-native';
-import { TouchableRipple } from 'react-native-paper';
 
 import {
-  AppButton,
   AppModal,
   ChipSelector,
+  ConfirmDeleteModal,
   EmptyState,
+  HeaderActionPill,
   ResponsiveGrid,
   ScreenShell,
   SegmentedTabs,
@@ -138,19 +137,11 @@ export default function HostGuestsScreen() {
         subtitle={activeTemplate.title}
         title="Guests, Groups & Deep-Link Invites"
         rightSlot={
-          <TouchableRipple
-            borderless
+          <HeaderActionPill
+            label="Add Guest"
+            icon={<UserPlus color="#0F213E" size={12} strokeWidth={2.5} />}
             onPress={() => setFormModal({ mode: 'create' })}
-            rippleColor="rgba(15, 33, 62, 0.16)"
-            className="bg-amber-500 px-3 py-1.5 rounded-full overflow-hidden"
-          >
-            <View className="flex-row items-center gap-1">
-              <UserPlus color="#0F213E" size={12} strokeWidth={2.5} />
-              <Text className="text-navy-950 font-extrabold text-[10.5px]">
-                Add Guest
-              </Text>
-            </View>
-          </TouchableRipple>
+          />
         }
       >
         <SegmentedTabs
@@ -221,50 +212,24 @@ export default function HostGuestsScreen() {
         ) : null}
       </AppModal>
 
-      <AppModal
+      <ConfirmDeleteModal
         visible={Boolean(deletingHousehold)}
         onClose={() => setDeletingHousehold(null)}
-        placement="sheet"
-        badge="Confirm Removal"
+        onConfirm={handleConfirmDelete}
         title="Delete Invite?"
         subtitle={activeTemplate.title}
-        icon={<AlertTriangle color="#FB7185" size={18} />}
-        footer={
-          <View className="flex-row gap-2">
-            <AppButton
-              label="Cancel"
-              variant="outline"
-              size="md"
-              fullWidth={false}
-              disabled={deleteHouseholdMutation.isPending}
-              onPress={() => setDeletingHousehold(null)}
-              className="flex-1"
-            />
-            <AppButton
-              label="Delete"
-              variant="danger"
-              size="md"
-              fullWidth={false}
-              loading={deleteHouseholdMutation.isPending}
-              leftIcon={<Trash2 color="#FFFFFF" size={14} />}
-              onPress={handleConfirmDelete}
-              className="flex-1"
-            />
-          </View>
+        headline={
+          deletingHousehold
+            ? `Remove "${deletingHousehold.groupName}"?`
+            : ''
         }
-      >
-        {deletingHousehold ? (
-          <View className="gap-2">
-            <Text className="text-xs font-bold text-slate-900 dark:text-white">
-              Remove &ldquo;{deletingHousehold.groupName}&rdquo;?
-            </Text>
-            <Text className="text-xs leading-5 text-slate-600 dark:text-slate-300">
-              All {deletingHousehold.paxCount} Pax, member records, and any
-              assigned hotel room links will be cleared.
-            </Text>
-          </View>
-        ) : null}
-      </AppModal>
+        description={
+          deletingHousehold
+            ? `All ${deletingHousehold.paxCount} Pax, member records, and any assigned hotel room links will be cleared.`
+            : ''
+        }
+        loading={deleteHouseholdMutation.isPending}
+      />
     </>
   );
 }

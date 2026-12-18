@@ -1,7 +1,7 @@
-import { Pencil, Trash2, UserCheck } from 'lucide-react-native';
+import { UserCheck } from 'lucide-react-native';
 import { Text, View } from 'react-native';
-import { TouchableRipple } from 'react-native-paper';
 
+import { CardActionButtons } from '@/components/common/CardActionButtons';
 import { AppButton } from '@/components/ui/AppButton';
 import { Badge } from '@/components/ui/Badge';
 import { SectionCard } from '@/components/ui/SectionCard';
@@ -77,33 +77,13 @@ export function PickupTripCard({
           className="flex-1"
         />
 
-        {onEdit ? (
-          <TouchableRipple
-            borderless
-            onPress={onEdit}
-            rippleColor={
-              isDark ? 'rgba(255,255,255,0.14)' : 'rgba(27,54,93,0.12)'
-            }
-            accessibilityRole="button"
-            accessibilityLabel={`Edit trip ${trip.batchCode}`}
-            className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 items-center justify-center overflow-hidden"
-          >
-            <Pencil color={isDark ? '#E2E8F0' : '#1B365D'} size={15} />
-          </TouchableRipple>
-        ) : null}
-
-        {onDelete ? (
-          <TouchableRipple
-            borderless
-            onPress={onDelete}
-            rippleColor="rgba(225,29,72,0.16)"
-            accessibilityRole="button"
-            accessibilityLabel={`Delete trip ${trip.batchCode}`}
-            className="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-500/15 border border-rose-200 dark:border-rose-500/30 items-center justify-center overflow-hidden"
-          >
-            <Trash2 color={isDark ? '#FB7185' : '#E11D48'} size={15} />
-          </TouchableRipple>
-        ) : null}
+        <CardActionButtons
+          variant="icon"
+          size="md"
+          onEdit={onEdit}
+          onDelete={onDelete}
+          itemName={`trip ${trip.batchCode}`}
+        />
       </View>
     </SectionCard>
   );

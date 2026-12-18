@@ -2,8 +2,8 @@ import { Plus, Trash2, User, Users } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
+import { FormActionFooter } from '@/components/common/FormActionFooter';
 import { SegmentedTabs } from '@/components/common/SegmentedTabs';
-import { AppButton } from '@/components/ui/AppButton';
 import { AppInput } from '@/components/ui/AppInput';
 import { Badge } from '@/components/ui/Badge';
 import { ChipSelector } from '@/components/ui/ChipSelector';
@@ -596,36 +596,20 @@ export function AddHouseholdForm({
         </View>
       ) : null}
 
-      <View className="flex-row gap-2 pt-1">
-        {onCancel ? (
-          <AppButton
-            label="Cancel"
-            onPress={onCancel}
-            variant="outline"
-            size="md"
-            fullWidth={false}
-            disabled={loading}
-            className="flex-1"
-          />
-        ) : null}
-        <AppButton
-          label={
-            isEditing
-              ? 'Save Changes'
-              : isIndividual
-                ? `Add Individual (${Number(pax) || 1} Pax)`
-                : isFriendGroup
-                  ? `Save Friend Group (${members.length})`
-                  : `Save Family Group (${members.length})`
-          }
-          onPress={handleSave}
-          variant="primary"
-          size="md"
-          fullWidth={!onCancel}
-          loading={loading}
-          className={onCancel ? 'flex-1' : ''}
-        />
-      </View>
+      <FormActionFooter
+        submitLabel={
+          isEditing
+            ? 'Save Changes'
+            : isIndividual
+              ? `Add Individual (${Number(pax) || 1} Pax)`
+              : isFriendGroup
+                ? `Save Friend Group (${members.length})`
+                : `Save Family Group (${members.length})`
+        }
+        onSubmit={handleSave}
+        onCancel={onCancel}
+        loading={loading}
+      />
     </View>
   );
 }

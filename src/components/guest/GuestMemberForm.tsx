@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { AppButton } from '@/components/ui/AppButton';
+import { FormActionFooter } from '@/components/common/FormActionFooter';
 import { AppInput } from '@/components/ui/AppInput';
 import { ChipSelector } from '@/components/ui/ChipSelector';
+import { FieldGroup } from '@/components/ui/FieldGroup';
 import { type GuestMemberInput, guestMemberSchema } from '@/schemas/guest.schema';
 import type { DietType, GenderType, GuestMember } from '@/types/models';
 import { validateWithZod } from '@/utils/validation';
@@ -108,10 +109,7 @@ export function GuestMemberForm({
         />
       </View>
 
-      <View className="gap-1.5">
-        <Text className="text-xs font-bold text-slate-700 dark:text-slate-300">
-          Gender
-        </Text>
+      <FieldGroup label="Gender">
         <ChipSelector
           items={GENDER_OPTIONS}
           selectedValue={gender}
@@ -119,12 +117,9 @@ export function GuestMemberForm({
           accentTone="navy"
           wrap
         />
-      </View>
+      </FieldGroup>
 
-      <View className="gap-1.5">
-        <Text className="text-xs font-bold text-slate-700 dark:text-slate-300">
-          Dietary Preference
-        </Text>
+      <FieldGroup label="Dietary Preference">
         <ChipSelector
           items={DIET_OPTIONS}
           selectedValue={diet}
@@ -132,12 +127,9 @@ export function GuestMemberForm({
           accentTone="amber"
           wrap
         />
-      </View>
+      </FieldGroup>
 
-      <View className="gap-1.5">
-        <Text className="text-xs font-bold text-slate-700 dark:text-slate-300">
-          Gov ID Verification
-        </Text>
+      <FieldGroup label="Gov ID Verification">
         <ChipSelector
           items={ID_STATUS_OPTIONS}
           selectedValue={idStatus}
@@ -145,30 +137,14 @@ export function GuestMemberForm({
           accentTone="navy"
           wrap
         />
-      </View>
+      </FieldGroup>
 
-      <View className="flex-row gap-2 pt-1">
-        {onCancel ? (
-          <AppButton
-            label="Cancel"
-            onPress={onCancel}
-            variant="outline"
-            size="md"
-            fullWidth={false}
-            disabled={loading}
-            className="flex-1"
-          />
-        ) : null}
-        <AppButton
-          label={isEditing ? 'Save Guest' : 'Add Guest'}
-          onPress={handleSave}
-          variant="primary"
-          size="md"
-          fullWidth={!onCancel}
-          loading={loading}
-          className={onCancel ? 'flex-1' : ''}
-        />
-      </View>
+      <FormActionFooter
+        submitLabel={isEditing ? 'Save Guest' : 'Add Guest'}
+        onSubmit={handleSave}
+        onCancel={onCancel}
+        loading={loading}
+      />
     </View>
   );
 }

@@ -1,9 +1,8 @@
-import { AlertTriangle, Car, Pencil, Trash2 } from 'lucide-react-native';
-import { Text, View } from 'react-native';
+import { Car, Pencil } from 'lucide-react-native';
 
 import { AppModal } from '@/components/common/AppModal';
+import { ConfirmDeleteModal } from '@/components/common/ConfirmDeleteModal';
 import { PickupTripForm } from '@/components/host/PickupTripForm';
-import { AppButton } from '@/components/ui/AppButton';
 import { useHouseholdsQuery } from '@/hooks/queries/use-guest-queries';
 import {
   useAddPickupTripMutation,
@@ -125,49 +124,20 @@ export function PickupTripDeleteModal({
   };
 
   return (
-    <AppModal
+    <ConfirmDeleteModal
       visible={Boolean(trip)}
       onClose={onClose}
-      placement="sheet"
-      badge="Confirm Removal"
+      onConfirm={handleDelete}
       title="Delete Trip?"
       subtitle={trip ? `${trip.batchCode} • ${trip.hub}` : ''}
-      icon={<AlertTriangle color="#FB7185" size={18} />}
-      footer={
-        <View className="flex-row gap-2">
-          <AppButton
-            label="Cancel"
-            variant="outline"
-            size="md"
-            fullWidth={false}
-            disabled={deleteTripMutation.isPending}
-            onPress={onClose}
-            className="flex-1"
-          />
-          <AppButton
-            label="Delete Trip"
-            variant="danger"
-            size="md"
-            fullWidth={false}
-            loading={deleteTripMutation.isPending}
-            leftIcon={<Trash2 color="#FFFFFF" size={14} />}
-            onPress={handleDelete}
-            className="flex-1"
-          />
-        </View>
+      headline={trip ? `Remove ${trip.batchCode} (${trip.window})?` : ''}
+      description={
+        trip
+          ? `Created by ${trip.createdBy || 'Logistics Team'}. Any assigned guest groups will no longer see this trip in Guest Concierge.`
+          : ''
       }
-    >
-      {trip ? (
-        <View className="gap-2">
-          <Text className="text-xs font-bold text-slate-900 dark:text-white">
-            Remove {trip.batchCode} ({trip.window})?
-          </Text>
-          <Text className="text-xs leading-5 text-slate-600 dark:text-slate-300">
-            Created by {trip.createdBy || 'Logistics Team'}. Any assigned guest
-            groups will no longer see this trip in Guest Concierge.
-          </Text>
-        </View>
-      ) : null}
-    </AppModal>
+      confirmLabel="Delete Trip"
+      loading={deleteTripMutation.isPending}
+    />
   );
 }

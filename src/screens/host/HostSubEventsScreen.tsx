@@ -1,18 +1,11 @@
-import {
-  AlertTriangle,
-  CalendarPlus,
-  Pencil,
-  Plus,
-  Trash2,
-} from 'lucide-react-native';
+import { CalendarPlus, Pencil, Plus } from 'lucide-react-native';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
-import { TouchableRipple } from 'react-native-paper';
 
 import {
-  AppButton,
   AppModal,
+  ConfirmDeleteModal,
   EmptyState,
+  HeaderActionPill,
   ResponsiveGrid,
   ScreenShell,
 } from '@/components/common';
@@ -108,19 +101,11 @@ export default function HostSubEventsScreen() {
         subtitle={activeTemplate.dates}
         title={activeTemplate.title}
         rightSlot={
-          <TouchableRipple
-            borderless
+          <HeaderActionPill
+            label="Add Sub-Event"
+            icon={<Plus color="#0F213E" size={12} strokeWidth={2.75} />}
             onPress={() => setFormModal({ mode: 'create' })}
-            rippleColor="rgba(15, 33, 62, 0.16)"
-            className="bg-amber-500 px-3 py-1.5 rounded-full overflow-hidden"
-          >
-            <View className="flex-row items-center gap-1">
-              <Plus color="#0F213E" size={12} strokeWidth={2.75} />
-              <Text className="text-navy-950 font-extrabold text-[10.5px]">
-                Add Sub-Event
-              </Text>
-            </View>
-          </TouchableRipple>
+          />
         }
       >
         {activeTemplate.subEvents.length === 0 ? (
@@ -185,51 +170,22 @@ export default function HostSubEventsScreen() {
         ) : null}
       </AppModal>
 
-      <AppModal
+      <ConfirmDeleteModal
         visible={Boolean(deletingSubEvent)}
         onClose={() => setDeletingSubEvent(null)}
-        placement="sheet"
-        badge="Confirm Removal"
+        onConfirm={handleConfirmDelete}
         title="Delete Sub-Event?"
         subtitle={activeTemplate.title}
-        icon={<AlertTriangle color="#FB7185" size={18} />}
-        footer={
-          <View className="flex-row gap-2">
-            <AppButton
-              label="Cancel"
-              variant="outline"
-              size="md"
-              fullWidth={false}
-              disabled={deleteSubEventMutation.isPending}
-              onPress={() => setDeletingSubEvent(null)}
-              className="flex-1"
-            />
-            <AppButton
-              label="Delete"
-              variant="danger"
-              size="md"
-              fullWidth={false}
-              loading={deleteSubEventMutation.isPending}
-              leftIcon={<Trash2 color="#FFFFFF" size={14} />}
-              onPress={handleConfirmDelete}
-              className="flex-1"
-            />
-          </View>
+        headline={
+          deletingSubEvent ? `Remove "${deletingSubEvent.name}"?` : ''
         }
-      >
-        {deletingSubEvent ? (
-          <View className="gap-2">
-            <Text className="text-xs font-bold text-slate-900 dark:text-white">
-              Remove &ldquo;{deletingSubEvent.name}&rdquo;?
-            </Text>
-            <Text className="text-xs leading-5 text-slate-600 dark:text-slate-300">
-              Scheduled for {deletingSubEvent.date} at {deletingSubEvent.time}.
-              Its guest RSVP entries and budget slot will be removed from this
-              event.
-            </Text>
-          </View>
-        ) : null}
-      </AppModal>
+        description={
+          deletingSubEvent
+            ? `Scheduled for ${deletingSubEvent.date} at ${deletingSubEvent.time}. Its guest RSVP entries and budget slot will be removed from this event.`
+            : ''
+        }
+        loading={deleteSubEventMutation.isPending}
+      />
     </>
   );
 }

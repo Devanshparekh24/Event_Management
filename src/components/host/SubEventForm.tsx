@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { AppButton } from '@/components/ui/AppButton';
+import { FormActionFooter } from '@/components/common/FormActionFooter';
 import { AppInput } from '@/components/ui/AppInput';
 import { ChipSelector } from '@/components/ui/ChipSelector';
+import { FieldGroup } from '@/components/ui/FieldGroup';
 import { SectionCard } from '@/components/ui/SectionCard';
 import { MEAL_OPTIONS } from '@/constants/categories';
 import { type SubEventInput, subEventSchema } from '@/schemas/event.schema';
@@ -161,10 +162,7 @@ export function SubEventForm({
         />
       </View>
 
-      <View className="gap-1.5">
-        <Text className="text-xs font-bold text-slate-700 dark:text-slate-300">
-          Meal Sessions
-        </Text>
+      <FieldGroup label="Meal Sessions" error={errors.meals}>
         <ChipSelector
           items={MEAL_OPTIONS}
           selectedValue={selectedMeals}
@@ -172,38 +170,17 @@ export function SubEventForm({
           accentTone="amber"
           wrap
         />
-        {errors.meals ? (
-          <Text className="text-[10.5px] font-semibold text-rose-600 dark:text-rose-400">
-            {errors.meals}
-          </Text>
-        ) : null}
-      </View>
+      </FieldGroup>
 
-      <View className="flex-row gap-2 pt-1">
-        {onCancel ? (
-          <AppButton
-            label="Cancel"
-            onPress={onCancel}
-            variant="outline"
-            size="md"
-            fullWidth={false}
-            disabled={loading}
-            className="flex-1"
-          />
-        ) : null}
-        <AppButton
-          label={
-            submitLabel ||
-            (isEditing ? 'Save Changes' : 'Save Sub-Event & Sync')
-          }
-          onPress={handleSave}
-          variant="primary"
-          size="md"
-          fullWidth={!onCancel}
-          loading={loading}
-          className={onCancel ? 'flex-1' : ''}
-        />
-      </View>
+      <FormActionFooter
+        submitLabel={
+          submitLabel ||
+          (isEditing ? 'Save Changes' : 'Save Sub-Event & Sync')
+        }
+        onSubmit={handleSave}
+        onCancel={onCancel}
+        loading={loading}
+      />
     </View>
   );
 

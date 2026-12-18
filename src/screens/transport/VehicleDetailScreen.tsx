@@ -40,6 +40,7 @@ import {
 } from '@/hooks/queries/use-operations-queries';
 import { useAppStore } from '@/store/use-app-store';
 import type { PickupTrip, VehicleStatus } from '@/types/models';
+import { getTripGroupNames, getVehicleTrips } from '@/utils/operations';
 
 const STATUS_SWITCH_ITEMS: { value: VehicleStatus; label: string }[] = [
   { value: 'AVAILABLE', label: 'Available' },
@@ -88,13 +89,7 @@ export default function VehicleDetailScreen() {
   const statusMeta =
     VEHICLE_STATUS_META[vehicle.status] || VEHICLE_STATUS_META.AVAILABLE;
 
-  const linkedTrips = pickupTrips.filter(
-    (t) =>
-      t.vehicleId === vehicle.id ||
-      (t.plateNo &&
-        t.plateNo.toUpperCase() === vehicle.plateNo.toUpperCase()) ||
-      t.vehicle === vehicle.name,
-  );
+  const linkedTrips = getVehicleTrips(pickupTrips, vehicle);
 
   const handleStatusChange = async (nextStatus: VehicleStatus) => {
     if (nextStatus === vehicle.status) return;
@@ -210,22 +205,16 @@ export default function VehicleDetailScreen() {
             />
           ) : (
             <View className="gap-2.5">
-              {linkedTrips.map((trip) => {
-                const groupNames = trip.householdIds
-                  .map((hhId) => households.find((h) => h.id === hhId)?.groupName)
-                  .filter(Boolean)
-                  .join(' + ');
-                return (
-                  <PickupTripCard
-                    key={trip.id}
-                    trip={trip}
-                    groupNames={groupNames}
-                    onDispatchPress={() => setDispatchTrip(trip)}
-                    onEdit={() => setTripModal({ mode: 'edit', trip })}
-                    onDelete={() => setDeletingTrip(trip)}
-                  />
-                );
-              })}
+              {linkedTrips.map((trip) => (
+                <PickupTripCard
+                  key={trip.id}
+                  trip={trip}
+                  groupNames={getTripGroupNames(trip, households)}
+                  onDispatchPress={() => setDispatchTrip(trip)}
+                  onEdit={() => setTripModal({ mode: 'edit', trip })}
+                  onDelete={() => setDeletingTrip(trip)}
+                />
+              ))}
             </View>
           )}
         </ListSection>

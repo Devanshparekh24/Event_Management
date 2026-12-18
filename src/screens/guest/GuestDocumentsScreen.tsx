@@ -1,21 +1,20 @@
 import { router } from 'expo-router';
 import {
-  AlertTriangle,
   BookUser,
   Pencil,
   Phone,
   ScanLine,
-  Trash2,
   UserPlus,
 } from 'lucide-react-native';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
-import { TouchableRipple } from 'react-native-paper';
 
 import {
   AppButton,
   AppModal,
   Badge,
+  CardActionButtons,
+  ConfirmDeleteModal,
   EmptyState,
   InfoRow,
   ScreenShell,
@@ -244,50 +243,14 @@ export default function GuestDocumentsScreen() {
                     />
                   </View>
 
-                  <View className="flex-row items-center justify-end gap-1.5 pt-2 border-t border-slate-200/70 dark:border-slate-700/70">
-                    <TouchableRipple
-                      borderless
-                      onPress={() =>
+                  <View className="flex-row items-center justify-end pt-2 border-t border-slate-200/70 dark:border-slate-700/70">
+                    <CardActionButtons
+                      onEdit={() =>
                         setGuestModal({ mode: 'edit', member: m, index })
                       }
-                      rippleColor={
-                        isDark
-                          ? 'rgba(255,255,255,0.14)'
-                          : 'rgba(27,54,93,0.12)'
-                      }
-                      accessibilityRole="button"
-                      accessibilityLabel={`Edit ${m.name}`}
-                      className="px-2.5 py-1 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 overflow-hidden"
-                    >
-                      <View className="flex-row items-center gap-1">
-                        <Pencil
-                          color={isDark ? '#E2E8F0' : '#1B365D'}
-                          size={12}
-                        />
-                        <Text className="text-[10.5px] font-bold text-navy-900 dark:text-slate-200">
-                          Edit
-                        </Text>
-                      </View>
-                    </TouchableRipple>
-
-                    <TouchableRipple
-                      borderless
-                      onPress={() => setDeletingGuest({ member: m, index })}
-                      rippleColor="rgba(225,29,72,0.16)"
-                      accessibilityRole="button"
-                      accessibilityLabel={`Delete ${m.name}`}
-                      className="px-2.5 py-1 rounded-xl bg-rose-50 dark:bg-rose-500/15 border border-rose-200 dark:border-rose-500/30 overflow-hidden"
-                    >
-                      <View className="flex-row items-center gap-1">
-                        <Trash2
-                          color={isDark ? '#FB7185' : '#E11D48'}
-                          size={12}
-                        />
-                        <Text className="text-[10.5px] font-bold text-rose-600 dark:text-rose-400">
-                          Delete
-                        </Text>
-                      </View>
-                    </TouchableRipple>
+                      onDelete={() => setDeletingGuest({ member: m, index })}
+                      itemName={m.name}
+                    />
                   </View>
                 </View>
               ))}
@@ -343,50 +306,19 @@ export default function GuestDocumentsScreen() {
         }}
       />
 
-      <AppModal
+      <ConfirmDeleteModal
         visible={Boolean(deletingGuest)}
         onClose={() => setDeletingGuest(null)}
-        placement="sheet"
-        badge="Confirm Removal"
+        onConfirm={handleConfirmDelete}
         title="Remove Guest?"
         subtitle={activeHousehold.groupName}
-        icon={<AlertTriangle color="#FB7185" size={18} />}
-        footer={
-          <View className="flex-row gap-2">
-            <AppButton
-              label="Cancel"
-              variant="outline"
-              size="md"
-              fullWidth={false}
-              disabled={deleteGuestMutation.isPending}
-              onPress={() => setDeletingGuest(null)}
-              className="flex-1"
-            />
-            <AppButton
-              label="Delete Guest"
-              variant="danger"
-              size="md"
-              fullWidth={false}
-              loading={deleteGuestMutation.isPending}
-              leftIcon={<Trash2 color="#FFFFFF" size={14} />}
-              onPress={handleConfirmDelete}
-              className="flex-1"
-            />
-          </View>
+        headline={
+          deletingGuest ? `Remove "${deletingGuest.member.name}"?` : ''
         }
-      >
-        {deletingGuest ? (
-          <View className="gap-2">
-            <Text className="text-xs font-bold text-slate-900 dark:text-white">
-              Remove &ldquo;{deletingGuest.member.name}&rdquo;?
-            </Text>
-            <Text className="text-xs leading-5 text-slate-600 dark:text-slate-300">
-              This will update {activeHousehold.groupName}&rsquo;s Pax count and
-              synced catering headcount.
-            </Text>
-          </View>
-        ) : null}
-      </AppModal>
+        description={`This will update ${activeHousehold.groupName}'s Pax count and synced catering headcount.`}
+        confirmLabel="Delete Guest"
+        loading={deleteGuestMutation.isPending}
+      />
     </>
   );
 }

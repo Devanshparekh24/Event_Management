@@ -6,6 +6,7 @@ import { TouchableRipple } from 'react-native-paper';
 
 import {
   AppButton,
+  HeaderActionPill,
   ResponsiveGrid,
   ScreenShell,
   SectionCard,
@@ -26,6 +27,7 @@ import {
 } from '@/hooks/queries/use-operations-queries';
 import { useAppStore } from '@/store/use-app-store';
 import type { PickupTrip } from '@/types/models';
+import { getTripGroupNames } from '@/utils/operations';
 
 export default function HostOperationsScreen() {
   const { data: pickupTrips = [] } = usePickupTripsQuery();
@@ -63,19 +65,11 @@ export default function HostOperationsScreen() {
         title="Pickup & Room Operations"
         rightSlot={
           subTab === 'PICKUP' ? (
-            <TouchableRipple
-              borderless
+            <HeaderActionPill
+              label="Add Trip"
+              icon={<Plus color="#0F213E" size={12} strokeWidth={2.75} />}
               onPress={() => setTripFormModal({ mode: 'create' })}
-              rippleColor="rgba(15, 33, 62, 0.16)"
-              className="bg-amber-500 px-3 py-1.5 rounded-full overflow-hidden"
-            >
-              <View className="flex-row items-center gap-1">
-                <Plus color="#0F213E" size={12} strokeWidth={2.75} />
-                <Text className="text-navy-950 font-extrabold text-[10.5px]">
-                  Add Trip
-                </Text>
-              </View>
-            </TouchableRipple>
+            />
           ) : null
         }
       >
@@ -114,22 +108,16 @@ export default function HostOperationsScreen() {
             </TouchableRipple>
 
             <ResponsiveGrid phoneColumns={1} tabletColumns={2} gap={10}>
-              {pickupTrips.map((trip) => {
-                const groupNames = trip.householdIds
-                  .map((id) => households.find((h) => h.id === id)?.groupName)
-                  .filter(Boolean)
-                  .join(' + ');
-                return (
-                  <PickupTripCard
-                    key={trip.id}
-                    trip={trip}
-                    groupNames={groupNames}
-                    onDispatchPress={() => setSelectedTrip(trip)}
-                    onEdit={() => setTripFormModal({ mode: 'edit', trip })}
-                    onDelete={() => setDeletingTrip(trip)}
-                  />
-                );
-              })}
+              {pickupTrips.map((trip) => (
+                <PickupTripCard
+                  key={trip.id}
+                  trip={trip}
+                  groupNames={getTripGroupNames(trip, households)}
+                  onDispatchPress={() => setSelectedTrip(trip)}
+                  onEdit={() => setTripFormModal({ mode: 'edit', trip })}
+                  onDelete={() => setDeletingTrip(trip)}
+                />
+              ))}
             </ResponsiveGrid>
           </View>
         ) : (

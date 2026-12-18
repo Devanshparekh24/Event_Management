@@ -1,17 +1,9 @@
-import {
-  AlertCircle,
-  BadgeCheck,
-  Pencil,
-  Trash2,
-  User,
-  Users,
-} from 'lucide-react-native';
+import { AlertCircle, BadgeCheck, User, Users } from 'lucide-react-native';
 import { Text, View } from 'react-native';
-import { TouchableRipple } from 'react-native-paper';
 
+import { CardActionButtons } from '@/components/common/CardActionButtons';
 import { Badge, type BadgeTone } from '@/components/ui/Badge';
 import { SectionCard } from '@/components/ui/SectionCard';
-import { useThemeControl } from '@/context/theme-context';
 import type { Household, InvitationType } from '@/types/models';
 
 const INVITATION_TONE: Record<InvitationType, BadgeTone> = {
@@ -31,7 +23,6 @@ export function HouseholdCard({
   onEdit,
   onDelete,
 }: HouseholdCardProps) {
-  const { isDark } = useThemeControl();
   const mode = household.guestType || 'FAMILY_GROUP';
   const isIndividual = mode === 'INDIVIDUAL';
   const isFriendGroup = mode === 'FRIEND_GROUP';
@@ -155,43 +146,12 @@ export function HouseholdCard({
       </View>
 
       {onEdit || onDelete ? (
-        <View className="flex-row items-center justify-end gap-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
-          {onEdit ? (
-            <TouchableRipple
-              borderless
-              onPress={onEdit}
-              rippleColor={
-                isDark ? 'rgba(255,255,255,0.14)' : 'rgba(27,54,93,0.12)'
-              }
-              accessibilityRole="button"
-              accessibilityLabel={`Edit ${household.groupName}`}
-              className="px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 overflow-hidden"
-            >
-              <View className="flex-row items-center gap-1">
-                <Pencil color={isDark ? '#E2E8F0' : '#1B365D'} size={12} />
-                <Text className="text-[10.5px] font-bold text-navy-900 dark:text-slate-200">
-                  Edit
-                </Text>
-              </View>
-            </TouchableRipple>
-          ) : null}
-          {onDelete ? (
-            <TouchableRipple
-              borderless
-              onPress={onDelete}
-              rippleColor="rgba(225,29,72,0.16)"
-              accessibilityRole="button"
-              accessibilityLabel={`Delete ${household.groupName}`}
-              className="px-2.5 py-1 rounded-xl bg-rose-50 dark:bg-rose-500/15 border border-rose-200 dark:border-rose-500/30 overflow-hidden"
-            >
-              <View className="flex-row items-center gap-1">
-                <Trash2 color={isDark ? '#FB7185' : '#E11D48'} size={12} />
-                <Text className="text-[10.5px] font-bold text-rose-600 dark:text-rose-400">
-                  Delete
-                </Text>
-              </View>
-            </TouchableRipple>
-          ) : null}
+        <View className="flex-row items-center justify-end pt-2 border-t border-slate-100 dark:border-slate-800">
+          <CardActionButtons
+            onEdit={onEdit}
+            onDelete={onDelete}
+            itemName={household.groupName}
+          />
         </View>
       ) : null}
     </SectionCard>

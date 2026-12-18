@@ -1,9 +1,8 @@
-import { AlertTriangle, CarFront, Pencil, Trash2 } from 'lucide-react-native';
-import { Text, View } from 'react-native';
+import { CarFront, Pencil } from 'lucide-react-native';
 
 import { AppModal } from '@/components/common/AppModal';
+import { ConfirmDeleteModal } from '@/components/common/ConfirmDeleteModal';
 import { VehicleForm } from '@/components/host/VehicleForm';
-import { AppButton } from '@/components/ui/AppButton';
 import {
   useAddVehicleMutation,
   useDeleteVehicleMutation,
@@ -104,49 +103,22 @@ export function VehicleDeleteModal({
   };
 
   return (
-    <AppModal
+    <ConfirmDeleteModal
       visible={Boolean(vehicle)}
       onClose={onClose}
-      placement="sheet"
-      badge="Confirm Removal"
+      onConfirm={handleDelete}
       title="Remove Vehicle?"
       subtitle={vehicle ? `${vehicle.name} • ${vehicle.plateNo}` : ''}
-      icon={<AlertTriangle color="#FB7185" size={18} />}
-      footer={
-        <View className="flex-row gap-2">
-          <AppButton
-            label="Cancel"
-            variant="outline"
-            size="md"
-            fullWidth={false}
-            disabled={deleteVehicleMutation.isPending}
-            onPress={onClose}
-            className="flex-1"
-          />
-          <AppButton
-            label="Remove"
-            variant="danger"
-            size="md"
-            fullWidth={false}
-            loading={deleteVehicleMutation.isPending}
-            leftIcon={<Trash2 color="#FFFFFF" size={14} />}
-            onPress={handleDelete}
-            className="flex-1"
-          />
-        </View>
+      headline={
+        vehicle ? `Remove "${vehicle.name}" (${vehicle.plateNo})?` : ''
       }
-    >
-      {vehicle ? (
-        <View className="gap-2">
-          <Text className="text-xs font-bold text-slate-900 dark:text-white">
-            Remove &ldquo;{vehicle.name}&rdquo; ({vehicle.plateNo})?
-          </Text>
-          <Text className="text-xs leading-5 text-slate-600 dark:text-slate-300">
-            Assigned driver: {vehicle.driverName}. This vehicle will be removed
-            from the fleet directory.
-          </Text>
-        </View>
-      ) : null}
-    </AppModal>
+      description={
+        vehicle
+          ? `Assigned driver: ${vehicle.driverName}. This vehicle will be removed from the fleet directory.`
+          : ''
+      }
+      confirmLabel="Remove"
+      loading={deleteVehicleMutation.isPending}
+    />
   );
 }

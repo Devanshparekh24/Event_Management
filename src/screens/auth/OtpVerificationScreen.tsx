@@ -1,27 +1,112 @@
 import { router } from 'expo-router';
-import { ArrowLeft, BadgeCheck, ShieldCheck } from 'lucide-react-native';
-import { useState } from 'react';
+import {
+  ArrowLeft,
+  BadgeCheck,
+  RefreshCw,
+  ShieldCheck,
+} from 'lucide-react-native';
+import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
-import { HeroBannerCard } from '@/components/common';
-import { AppButton } from '@/components/ui/AppButton';
-import { ScreenShell } from '@/components/ui/ScreenShell';
-import { SectionCard } from '@/components/ui/SectionCard';
+import {
+  AppButton,
+  HeroBannerCard,
+  ScreenShell,
+  SectionCard,
+} from '@/components/common';
 import { useThemeControl } from '@/context/theme-context';
+import {
+  useSendOtpMutation,
+  useVerifyOtpMutation,
+} from '@/hooks/queries/use-auth-queries';
 import { otpSchema } from '@/schemas/auth.schema';
+import { getRoleHomeRoute } from '@/screens/auth/auth-shared';
 import { useAppStore } from '@/store/use-app-store';
+import { handleError } from '@/utils/error-handler';
 import { validateWithZod } from '@/utils/validation';
+
+const RESEND_COOLDOWN_SEC = 30;
+const OTP_SLOTS = [0, 1, 2, 3, 4, 5] as const;
 
 export default function OtpVerificationScreen() {
   const regFlow = useAppStore((s) => s.regFlow);
   const updateRegFlow = useAppStore((s) => s.updateRegFlow);
   const setEnteredOtpDigit = useAppStore((s) => s.setEnteredOtpDigit);
-  const setCurrentUser = useAppStore((s) => s.setCurrentUser);
   const showToast = useAppStore((s) => s.showToast);
   const { isDark } = useThemeControl();
-  const [otpError, setOtpError] = useState<string | null>(null);
 
-  const handleVerify = () => {
+  const verifyOtpMutation = useVerifyOtpMutation();
+  const sendOtpMutation = useSendOtpMutation();
+
+  const [otpError, setOtpError] = useState<string | null>(null);
+  const [secondsLeft, setSecondsLeft] = useState(RESEND_COOLDOWN_SEC);
+  const inputRefs = useRef<(ComponentRef<typeof TextInput> | null)[]>([]);
+
+  const isLoginFlow = regFlow.purpose === 'LOGIN';
+
+  useEffect(() => {
+    if (secondsLeft <= 0) return;
+    const timer = setInterval(() => {
+      setSecondsLeft((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [secondsLeft]);
+
+  const handleDigitChange = (idx: number, raw: string) => {
+    setOtpError(null);
+    const digits = raw.replace(/\D/g, '');
+
+    // Handle pasting multiple digits or single digit input
+    if (digits.length > 1) {
+      const next = [...regFlow.enteredOtp];
+      for (let offset = 0; offset < 6 - idx && offset < digits.length; offset++) {
+        next[idx + offset] = digits[offset];
+      }
+      updateRegFlow({ enteredOtp: next.slice(0, 6) });
+      const targetIndex = Math.min(idx + digits.length, 5);
+      inputRefs.current[targetIndex]?.focus();
+      return;
+    }
+
+    const digit = digits.slice(-1);
+    setEnteredOtpDigit(idx, digit);
+    if (digit && idx < 5) {
+      inputRefs.current[idx + 1]?.focus();
+    }
+  };
+
+  const handleKeyPress = (idx: number, key: string) => {
+    if (key === 'Backspace' && !regFlow.enteredOtp[idx] && idx > 0) {
+      inputRefs.current[idx - 1]?.focus();
+    }
+  };
+
+  const handleResend = async () => {
+    if (secondsLeft > 0 || sendOtpMutation.isPending) return;
+    setOtpError(null);
+    try {
+      const res = await sendOtpMutation.mutateAsync({
+        countryCode: regFlow.countryCode,
+        mobile: regFlow.mobile,
+        purpose: regFlow.purpose,
+      });
+      const code = res.otpPreview || '';
+      updateRegFlow({
+        generatedOtp: code,
+        enteredOtp: code ? code.split('') : ['', '', '', '', '', ''],
+      });
+      setSecondsLeft(RESEND_COOLDOWN_SEC);
+      showToast(
+        code
+          ? `New OTP ${code} sent to ${regFlow.countryCode} ${regFlow.mobile}`
+          : `New OTP sent to ${regFlow.countryCode} ${regFlow.mobile}`,
+      );
+    } catch (err) {
+      handleError(err, { context: 'ResendOtp', setError: setOtpError });
+    }
+  };
+
+  const handleVerify = async () => {
     const entered = regFlow.enteredOtp.join('');
     const result = validateWithZod(otpSchema, { code: entered });
     if (!result.success) {
@@ -30,44 +115,56 @@ export default function OtpVerificationScreen() {
       return;
     }
 
-    if (result.data.code !== regFlow.generatedOtp) {
-      const msg = `Invalid OTP. Demo code is ${regFlow.generatedOtp}`;
-      setOtpError(msg);
-      showToast(msg, 'amber');
-      return;
-    }
-
     setOtpError(null);
-    setCurrentUser({
-      name: `${regFlow.fullName} (Verified)`,
-      phone: `${regFlow.countryCode} ${regFlow.mobile}`,
-      city: regFlow.city,
-      verified: true,
-    });
-    showToast('Mobile confirmed! Account active.');
-    router.replace('/(auth)/verified');
+    try {
+      const res = await verifyOtpMutation.mutateAsync({
+        countryCode: regFlow.countryCode,
+        mobile: regFlow.mobile,
+        code: result.data.code,
+        purpose: regFlow.purpose,
+        fullName: regFlow.fullName,
+        email: regFlow.email,
+        city: regFlow.city,
+        primaryIntent: regFlow.primaryIntent,
+      });
+
+      if (isLoginFlow) {
+        showToast(`Welcome back, ${res.user.name}!`);
+        router.replace(getRoleHomeRoute(res.role));
+      } else {
+        updateRegFlow({
+          step: 'VERIFIED',
+          enteredOtp: ['', '', '', '', '', ''],
+        });
+        showToast('Mobile verified! Please sign in to continue.');
+        router.replace('/(auth)/login');
+      }
+    } catch (err) {
+      handleError(err, { context: 'VerifyOtp', setError: setOtpError });
+    }
   };
 
   return (
     <ScreenShell
-      badge="UtsavOps Onboarding"
-      subtitle="Step 2 of 3"
+      badge={isLoginFlow ? 'UtsavOps Sign In' : 'UtsavOps Onboarding'}
+      subtitle={isLoginFlow ? 'OTP Verification' : 'Step 2 · Verify OTP'}
       title="Verify Mobile Number"
       narrow
       keyboardAvoiding
       gap={14}
     >
       <HeroBannerCard
-        badge="OTP Security Check"
-        title="Confirm Your Mobile"
+        badge={isLoginFlow ? 'Login Security Check' : 'OTP Security Check'}
+        title={isLoginFlow ? 'Confirm Login OTP' : 'Confirm Your Mobile'}
         subtitle={`Enter the 6-digit verification code sent to ${regFlow.countryCode} ${regFlow.mobile}.`}
         icon={<ShieldCheck color="#FBBF24" size={16} />}
       >
-        <View className="flex-row gap-1.5 pt-1">
-          <View className="flex-1 h-1.5 rounded-full bg-emerald-400" />
-          <View className="flex-1 h-1.5 rounded-full bg-amber-400" />
-          <View className="flex-1 h-1.5 rounded-full bg-white/20" />
-        </View>
+        {isLoginFlow ? null : (
+          <View className="flex-row gap-1.5 pt-1">
+            <View className="flex-1 h-1.5 rounded-full bg-emerald-400" />
+            <View className="flex-1 h-1.5 rounded-full bg-amber-400" />
+          </View>
+        )}
       </HeroBannerCard>
 
       <SectionCard className="gap-4">
@@ -81,35 +178,41 @@ export default function OtpVerificationScreen() {
           </Text>
         </Pressable>
 
-        <View className="p-3 rounded-2xl bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-700/50 flex-row items-center justify-between">
-          <Text className="text-xs font-bold text-amber-950 dark:text-amber-200">
-            Demo SMS Code: {regFlow.generatedOtp}
-          </Text>
-          <Pressable
-            onPress={() => {
-              setOtpError(null);
-              updateRegFlow({ enteredOtp: regFlow.generatedOtp.split('') });
-            }}
-            className="px-3 py-1.5 rounded-xl bg-amber-500"
-          >
-            <Text className="text-navy-950 font-extrabold text-[11px]">
-              Auto-Fill
+        {regFlow.generatedOtp ? (
+          <View className="p-3 rounded-2xl bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-700/50 flex-row items-center justify-between">
+            <Text className="text-xs font-bold text-amber-950 dark:text-amber-200">
+              Demo SMS Code: {regFlow.generatedOtp}
             </Text>
-          </Pressable>
-        </View>
+            <Pressable
+              onPress={() => {
+                setOtpError(null);
+                updateRegFlow({ enteredOtp: regFlow.generatedOtp.split('') });
+              }}
+              className="px-3 py-1.5 rounded-xl bg-amber-500"
+            >
+              <Text className="text-navy-950 font-extrabold text-[11px]">
+                Auto-Fill
+              </Text>
+            </Pressable>
+          </View>
+        ) : null}
 
         <View className="gap-2">
           <View className="flex-row gap-2 justify-between">
-            {[0, 1, 2, 3, 4, 5].map((idx) => (
+            {OTP_SLOTS.map((idx) => (
               <TextInput
                 key={idx}
-                maxLength={1}
-                keyboardType="number-pad"
-                value={regFlow.enteredOtp[idx] || ''}
-                onChangeText={(val) => {
-                  setOtpError(null);
-                  setEnteredOtpDigit(idx, val.replace(/\D/g, '').slice(-1));
+                ref={(el) => {
+                  inputRefs.current[idx] = el;
                 }}
+                maxLength={6}
+                keyboardType="number-pad"
+                textContentType="oneTimeCode"
+                value={regFlow.enteredOtp[idx] || ''}
+                onChangeText={(val) => handleDigitChange(idx, val)}
+                onKeyPress={({ nativeEvent }) =>
+                  handleKeyPress(idx, nativeEvent.key)
+                }
                 className={`flex-1 h-13 text-center text-lg font-extrabold rounded-2xl border-2 bg-slate-50 dark:bg-slate-800 text-navy-900 dark:text-white ${
                   otpError
                     ? 'border-rose-500 dark:border-rose-400'
@@ -127,9 +230,39 @@ export default function OtpVerificationScreen() {
           ) : null}
         </View>
 
+        <View className="flex-row items-center justify-between pt-1">
+          <Text className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+            Didn&apos;t receive the SMS?
+          </Text>
+          {secondsLeft > 0 ? (
+            <Text className="text-[11px] font-bold text-slate-400 dark:text-slate-500">
+              Resend in {secondsLeft}s
+            </Text>
+          ) : (
+            <Pressable
+              onPress={handleResend}
+              disabled={sendOtpMutation.isPending}
+              className="flex-row items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800"
+            >
+              <RefreshCw
+                color={isDark ? '#FBBF24' : '#1B365D'}
+                size={12}
+              />
+              <Text className="text-[11px] font-bold text-navy-900 dark:text-amber-300">
+                {sendOtpMutation.isPending ? 'Sending...' : 'Resend OTP'}
+              </Text>
+            </Pressable>
+          )}
+        </View>
+
         <AppButton
-          label="Verify OTP & Activate Account"
+          label={
+            isLoginFlow
+              ? 'Verify OTP & Sign In'
+              : 'Verify OTP & Continue to Login'
+          }
           onPress={handleVerify}
+          loading={verifyOtpMutation.isPending}
           variant="success"
           leftIcon={<BadgeCheck color="#FFFFFF" size={16} />}
         />

@@ -2,7 +2,7 @@ import { AlertTriangle, CarFront } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { AppButton } from '@/components/ui/AppButton';
+import { FormActionFooter } from '@/components/common/FormActionFooter';
 import { AppInput } from '@/components/ui/AppInput';
 import { Badge } from '@/components/ui/Badge';
 import { ChipSelector } from '@/components/ui/ChipSelector';
@@ -388,34 +388,18 @@ export function PickupTripForm({
         ) : null}
       </View>
 
-      <View className="flex-row gap-2 pt-1">
-        {onCancel ? (
-          <AppButton
-            label="Cancel"
-            onPress={onCancel}
-            variant="outline"
-            size="md"
-            fullWidth={false}
-            disabled={loading}
-            className="flex-1"
-          />
-        ) : null}
-        <AppButton
-          label={
-            isEditing
-              ? 'Save Schedule'
-              : preselectedVehicle
-                ? `Assign to ${preselectedVehicle.plateNo}`
-                : 'Assign Guest & Schedule'
-          }
-          onPress={handleSave}
-          variant="primary"
-          size="md"
-          fullWidth={!onCancel}
-          loading={loading}
-          className={onCancel ? 'flex-1' : ''}
-        />
-      </View>
+      <FormActionFooter
+        submitLabel={
+          isEditing
+            ? 'Save Schedule'
+            : preselectedVehicle
+              ? `Assign to ${preselectedVehicle.plateNo}`
+              : 'Assign Guest & Schedule'
+        }
+        onSubmit={handleSave}
+        onCancel={onCancel}
+        loading={loading}
+      />
     </View>
   );
 }

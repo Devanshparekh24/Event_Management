@@ -174,18 +174,29 @@ export interface VendorItem {
 }
 
 export type PrimaryIntent = 'HOST_AND_GUEST' | 'GUEST_INVITE' | 'VENDOR_PARTNER';
+export type AuthPurpose = 'LOGIN' | 'REGISTER';
 export type RoleKind = 'HOST' | 'GUEST' | 'VENDOR';
 export type ThemePreference = 'light' | 'dark' | 'system';
+
+export interface RoleMasterItem {
+  roleId: number;
+  roleType: string;
+  isActive: boolean;
+  roleKind?: RoleKind;
+}
 
 export interface UserSession {
   name: string;
   phone: string;
+  email?: string;
   city: string;
+  role?: RoleKind;
   verified: boolean;
 }
 
 export interface RegFlowState {
   step: 'DETAILS' | 'OTP' | 'VERIFIED' | string;
+  purpose: AuthPurpose;
   fullName: string;
   countryCode: string;
   mobile: string;

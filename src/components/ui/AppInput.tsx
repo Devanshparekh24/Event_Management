@@ -1,5 +1,11 @@
 import { type ReactNode, useState } from 'react';
-import { type KeyboardTypeOptions, Text, TextInput, View } from 'react-native';
+import {
+  type KeyboardTypeOptions,
+  Text,
+  TextInput,
+  type TextInputProps,
+  View,
+} from 'react-native';
 
 import { useThemeControl } from '@/context/theme-context';
 
@@ -13,7 +19,11 @@ export interface AppInputProps {
   maxLength?: number;
   multiline?: boolean;
   numberOfLines?: number;
+  secureTextEntry?: boolean;
+  autoCapitalize?: TextInputProps['autoCapitalize'];
+  autoComplete?: TextInputProps['autoComplete'];
   leftIcon?: ReactNode;
+  rightIcon?: ReactNode;
   error?: string;
   className?: string;
   inputClassName?: string;
@@ -29,7 +39,11 @@ export function AppInput({
   maxLength,
   multiline = false,
   numberOfLines,
+  secureTextEntry = false,
+  autoCapitalize,
+  autoComplete,
   leftIcon,
+  rightIcon,
   error,
   className = '',
   inputClassName = '',
@@ -66,8 +80,12 @@ export function AppInput({
           maxLength={maxLength}
           multiline={multiline}
           numberOfLines={numberOfLines}
+          secureTextEntry={secureTextEntry}
+          autoCapitalize={autoCapitalize}
+          autoComplete={autoComplete}
           className={`flex-1 py-2.5 text-xs font-semibold text-slate-900 dark:text-slate-100 ${inputClassName}`}
         />
+        {rightIcon}
       </View>
       {error ? (
         <Text className="text-[10.5px] font-semibold text-rose-600 dark:text-rose-400 px-1">

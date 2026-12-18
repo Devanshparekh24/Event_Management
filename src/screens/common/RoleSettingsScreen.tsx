@@ -2,6 +2,7 @@ import { type Href, router } from 'expo-router';
 import {
   Briefcase,
   LayoutGrid,
+  LogIn,
   ShieldCheck,
   Smartphone,
   UserCheck,
@@ -32,7 +33,7 @@ import { useAppStore } from '@/store/use-app-store';
 import type { RoleKind } from '@/types/models';
 
 const ROLE_LINKS: {
-  key: RoleKind | 'REGISTER';
+  key: RoleKind | 'LOGIN' | 'REGISTER';
   label: string;
   route: Href;
   Icon: typeof ShieldCheck;
@@ -54,6 +55,12 @@ const ROLE_LINKS: {
     label: 'Vendor Hub',
     route: '/(vendor)',
     Icon: Briefcase,
+  },
+  {
+    key: 'LOGIN',
+    label: 'Sign In',
+    route: '/(auth)/login',
+    Icon: LogIn,
   },
   {
     key: 'REGISTER',
@@ -147,7 +154,7 @@ export default function RoleSettingsScreen({
           <SectionCard className="gap-2.5">
             <View className="flex-row items-center justify-between">
               <Text className="text-xs font-extrabold text-navy-900 dark:text-white">
-                Appearance & Theme
+                Appearance & Theme 
               </Text>
               <Badge label={isDark ? 'Dark Mode' : 'Light Mode'} tone="navy" />
             </View>

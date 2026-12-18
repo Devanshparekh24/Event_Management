@@ -244,43 +244,6 @@ export default function HostDashboardScreen() {
           },
         ]}
       />
-
-      <SectionCard className="gap-2.5">
-        <Text className="text-xs font-extrabold text-navy-900 dark:text-white">
-          Hospitality Readiness
-        </Text>
-        <View className="gap-1">
-          <View className="flex-row justify-between">
-            <Text className="text-[10.5px] font-semibold text-slate-600 dark:text-slate-300">
-              Gov IDs Verified
-            </Text>
-            <Text className="text-[10.5px] font-extrabold text-emerald-700 dark:text-emerald-400">
-              {Math.round(idReadiness * 100)}%
-            </Text>
-          </View>
-          <ProgressBar
-            progress={idReadiness}
-            color="#10B981"
-            style={{ height: 6, borderRadius: 999 }}
-          />
-        </View>
-        <View className="gap-1">
-          <View className="flex-row justify-between">
-            <Text className="text-[10.5px] font-semibold text-slate-600 dark:text-slate-300">
-              Room Matrix Allotted
-            </Text>
-            <Text className="text-[10.5px] font-extrabold text-amber-600 dark:text-amber-400">
-              {Math.round(roomReadiness * 100)}%
-            </Text>
-          </View>
-          <ProgressBar
-            progress={roomReadiness}
-            color="#D97706"
-            style={{ height: 6, borderRadius: 999 }}
-          />
-        </View>
-      </SectionCard>
-
       <ListSection
         title={`Sub-Events (${activeTemplate.subEvents.length})`}
         actionLabel="+ Manage Sub-Events"

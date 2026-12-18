@@ -1,11 +1,10 @@
 import { router } from 'expo-router';
 import { CalendarClock, CarFront, Plus } from 'lucide-react-native';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
-import { TouchableRipple } from 'react-native-paper';
 
 import {
   EmptyState,
+  HeaderActionPill,
   ResponsiveGrid,
   ScreenShell,
   SegmentedTabs,
@@ -27,6 +26,7 @@ import {
   useVehiclesQuery,
 } from '@/hooks/queries/use-operations-queries';
 import type { PickupTrip, VehicleItem } from '@/types/models';
+import { getTripGroupNames, getVehicleTrips } from '@/utils/operations';
 
 export default function VendorTransportScreen() {
   const { data: pickupTrips = [] } = usePickupTripsQuery();
@@ -56,23 +56,15 @@ export default function VendorTransportScreen() {
         subtitle="Fleet & Date-Time Guest Scheduling"
         title="Bikaner Fleet & Travels"
         rightSlot={
-          <TouchableRipple
-            borderless
+          <HeaderActionPill
+            label={subTab === 'VEHICLES' ? 'Add Vehicle' : 'Assign Guest'}
+            icon={<Plus color="#0F213E" size={12} strokeWidth={2.75} />}
             onPress={() =>
               subTab === 'VEHICLES'
                 ? setVehicleModal({ mode: 'create' })
                 : setTripFormModal({ mode: 'create' })
             }
-            rippleColor="rgba(15, 33, 62, 0.16)"
-            className="bg-amber-500 px-3 py-1.5 rounded-full overflow-hidden"
-          >
-            <View className="flex-row items-center gap-1">
-              <Plus color="#0F213E" size={12} strokeWidth={2.75} />
-              <Text className="text-navy-950 font-extrabold text-[10.5px]">
-                {subTab === 'VEHICLES' ? 'Add Vehicle' : 'Assign Guest'}
-              </Text>
-            </View>
-          </TouchableRipple>
+          />
         }
       >
         <SegmentedTabs
@@ -103,14 +95,7 @@ export default function VendorTransportScreen() {
           ) : (
             <ResponsiveGrid phoneColumns={1} tabletColumns={2} gap={10}>
               {vehicles.map((vehicle) => {
-                const tripCount = pickupTrips.filter(
-                  (t) =>
-                    t.vehicleId === vehicle.id ||
-                    (t.plateNo &&
-                      t.plateNo.toUpperCase() ===
-                        vehicle.plateNo.toUpperCase()) ||
-                    t.vehicle === vehicle.name,
-                ).length;
+                const tripCount = getVehicleTrips(pickupTrips, vehicle).length;
 
                 return (
                   <VehicleCard
@@ -145,22 +130,16 @@ export default function VendorTransportScreen() {
           />
         ) : (
           <ResponsiveGrid phoneColumns={1} tabletColumns={2} gap={10}>
-            {pickupTrips.map((trip) => {
-              const groupNames = trip.householdIds
-                .map((id) => households.find((h) => h.id === id)?.groupName)
-                .filter(Boolean)
-                .join(' + ');
-              return (
-                <PickupTripCard
-                  key={trip.id}
-                  trip={trip}
-                  groupNames={groupNames}
-                  onDispatchPress={() => setSelectedTrip(trip)}
-                  onEdit={() => setTripFormModal({ mode: 'edit', trip })}
-                  onDelete={() => setDeletingTrip(trip)}
-                />
-              );
-            })}
+            {pickupTrips.map((trip) => (
+              <PickupTripCard
+                key={trip.id}
+                trip={trip}
+                groupNames={getTripGroupNames(trip, households)}
+                onDispatchPress={() => setSelectedTrip(trip)}
+                onEdit={() => setTripFormModal({ mode: 'edit', trip })}
+                onDelete={() => setDeletingTrip(trip)}
+              />
+            ))}
           </ResponsiveGrid>
         )}
       </ScreenShell>

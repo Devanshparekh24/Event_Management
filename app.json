@@ -40,7 +40,8 @@
         {
           "contactsPermission": "Allow UtsavOps to access your contacts to import event guests."
         }
-      ]
+      ],
+      "@react-native-community/datetimepicker"
     ],
     "experiments": {
       "typedRoutes": true,

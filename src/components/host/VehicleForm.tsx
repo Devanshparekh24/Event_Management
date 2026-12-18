@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { AppButton } from '@/components/ui/AppButton';
+import { FormActionFooter } from '@/components/common/FormActionFooter';
 import { AppInput } from '@/components/ui/AppInput';
 import { ChipSelector } from '@/components/ui/ChipSelector';
+import { FieldGroup } from '@/components/ui/FieldGroup';
 import { type VehicleInput, vehicleSchema } from '@/schemas/operations.schema';
 import { useAppStore } from '@/store/use-app-store';
 import type {
@@ -160,10 +161,7 @@ export function VehicleForm({
         />
       </View>
 
-      <View className="gap-1.5">
-        <Text className="text-[11px] font-bold text-slate-700 dark:text-slate-300">
-          Vehicle Category *
-        </Text>
+      <FieldGroup label="Vehicle Category" required>
         <ChipSelector
           items={CATEGORY_OPTIONS}
           selectedValue={category}
@@ -171,12 +169,9 @@ export function VehicleForm({
           accentTone="amber"
           wrap
         />
-      </View>
+      </FieldGroup>
 
-      <View className="gap-1.5">
-        <Text className="text-[11px] font-bold text-slate-700 dark:text-slate-300">
-          Fuel & AC Specs
-        </Text>
+      <FieldGroup label="Fuel & AC Specs">
         <ChipSelector
           items={FUEL_OPTIONS}
           selectedValue={fuelType}
@@ -191,7 +186,7 @@ export function VehicleForm({
           accentTone="amber"
           wrap
         />
-      </View>
+      </FieldGroup>
 
       <View className="flex-row gap-2">
         <AppInput
@@ -250,10 +245,7 @@ export function VehicleForm({
         error={errors.ownerAgency}
       />
 
-      <View className="gap-1.5">
-        <Text className="text-[11px] font-bold text-slate-700 dark:text-slate-300">
-          Current Status
-        </Text>
+      <FieldGroup label="Current Status">
         <ChipSelector
           items={STATUS_OPTIONS}
           selectedValue={status}
@@ -261,7 +253,7 @@ export function VehicleForm({
           accentTone="navy"
           wrap
         />
-      </View>
+      </FieldGroup>
 
       <AppInput
         label="Vehicle Notes (Optional)"
@@ -276,28 +268,12 @@ export function VehicleForm({
         error={errors.notes}
       />
 
-      <View className="flex-row gap-2 pt-1">
-        {onCancel ? (
-          <AppButton
-            label="Cancel"
-            onPress={onCancel}
-            variant="outline"
-            size="md"
-            fullWidth={false}
-            disabled={loading}
-            className="flex-1"
-          />
-        ) : null}
-        <AppButton
-          label={isEditing ? 'Save Vehicle' : 'Add Vehicle'}
-          onPress={handleSave}
-          variant="primary"
-          size="md"
-          fullWidth={!onCancel}
-          loading={loading}
-          className={onCancel ? 'flex-1' : ''}
-        />
-      </View>
+      <FormActionFooter
+        submitLabel={isEditing ? 'Save Vehicle' : 'Add Vehicle'}
+        onSubmit={handleSave}
+        onCancel={onCancel}
+        loading={loading}
+      />
     </View>
   );
 }

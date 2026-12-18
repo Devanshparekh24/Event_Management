@@ -1,13 +1,12 @@
 import { router } from 'expo-router';
 import { CarFront, Plus, Search } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
-import { Text, View } from 'react-native';
-import { TouchableRipple } from 'react-native-paper';
 
 import {
   AppInput,
   ChipSelector,
   EmptyState,
+  HeaderActionPill,
   HeroBannerCard,
   ResponsiveGrid,
   ScreenShell,
@@ -25,6 +24,7 @@ import {
 } from '@/hooks/queries/use-operations-queries';
 import { useAppStore } from '@/store/use-app-store';
 import type { VehicleItem, VehicleStatus } from '@/types/models';
+import { getVehicleTrips } from '@/utils/operations';
 
 type VehicleFilterStatus = 'ALL' | VehicleStatus;
 
@@ -94,19 +94,11 @@ export default function VehiclesScreen() {
         subtitle={`${vehicles.length} Vehicles • ${metrics.totalSeats} Seats`}
         title="Event Vehicles & Drivers"
         rightSlot={
-          <TouchableRipple
-            borderless
+          <HeaderActionPill
+            label="Add Vehicle"
+            icon={<Plus color="#0F213E" size={12} strokeWidth={2.75} />}
             onPress={() => setVehicleModal({ mode: 'create' })}
-            rippleColor="rgba(15, 33, 62, 0.16)"
-            className="bg-amber-500 px-3 py-1.5 rounded-full overflow-hidden"
-          >
-            <View className="flex-row items-center gap-1">
-              <Plus color="#0F213E" size={12} strokeWidth={2.75} />
-              <Text className="text-navy-950 font-extrabold text-[10.5px]">
-                Add Vehicle
-              </Text>
-            </View>
-          </TouchableRipple>
+          />
         }
       >
         <HeroBannerCard
@@ -158,14 +150,7 @@ export default function VehiclesScreen() {
         ) : (
           <ResponsiveGrid phoneColumns={1} tabletColumns={2} gap={10}>
             {filteredVehicles.map((vehicle) => {
-              const linkedTrips = pickupTrips.filter(
-                (t) =>
-                  t.vehicleId === vehicle.id ||
-                  (t.plateNo &&
-                    t.plateNo.toUpperCase() ===
-                      vehicle.plateNo.toUpperCase()) ||
-                  t.vehicle === vehicle.name,
-              ).length;
+              const linkedTrips = getVehicleTrips(pickupTrips, vehicle).length;
 
               return (
                 <VehicleCard

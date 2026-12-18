@@ -1,11 +1,11 @@
 import { router } from 'expo-router';
 import { Briefcase, Plus } from 'lucide-react-native';
 import { useState } from 'react';
-import { Pressable, Text } from 'react-native';
 
 import {
   ChipSelector,
   EmptyState,
+  HeaderActionPill,
   HeroBannerCard,
   ResponsiveGrid,
   ScreenShell,
@@ -48,15 +48,11 @@ export default function HostVendorsScreen() {
       subtitle="Deliverables & Ledger"
       title="Service Providers"
       rightSlot={
-        <Pressable
+        <HeaderActionPill
+          label="Vendor"
+          icon={<Plus color="#0F213E" size={13} />}
           onPress={() => router.push('/modals/add-vendor')}
-          className="bg-amber-500 px-3 py-1.5 rounded-xl flex-row items-center gap-1"
-        >
-          <Plus color="#0F213E" size={13} />
-          <Text className="text-navy-950 font-extrabold text-[10px]">
-            Vendor
-          </Text>
-        </Pressable>
+        />
       }
     >
       <ChipSelector

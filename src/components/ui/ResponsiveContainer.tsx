@@ -1,8 +1,8 @@
-import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import type { ReactNode } from "react";
+import { KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { useResponsive } from '@/hooks/use-responsive';
+import { useResponsive } from "@/hooks/use-responsive";
 
 export interface ResponsiveContainerProps {
   children: ReactNode;
@@ -19,8 +19,8 @@ export function ResponsiveContainer({
   scroll = true,
   narrow = false,
   keyboardAvoiding = false,
-  className = '',
-  contentClassName = '',
+  className = "",
+  contentClassName = "",
   gap = 12,
 }: ResponsiveContainerProps) {
   const insets = useSafeAreaInsets();
@@ -31,9 +31,9 @@ export function ResponsiveContainer({
   const innerContent = (
     <View
       style={{
-        width: '100%',
+        width: "100%",
         maxWidth,
-        alignSelf: 'center',
+        alignSelf: "center",
         paddingHorizontal: horizontalPadding,
         paddingTop: isWide ? 18 : 14,
         paddingBottom: (isWide ? 36 : 28) + insets.bottom,
@@ -62,7 +62,7 @@ export function ResponsiveContainer({
   return (
     <KeyboardAvoidingView
       className="flex-1"
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
     >
       {body}
     </KeyboardAvoidingView>

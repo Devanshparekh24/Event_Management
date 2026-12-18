@@ -2,9 +2,9 @@ import { type Href, router } from 'expo-router';
 import {
   Briefcase,
   ChevronRight,
+  RefreshCw,
   ShieldCheck,
   Smartphone,
-  Sparkles,
   UserCheck,
 } from 'lucide-react-native';
 import { Pressable, Text, View } from 'react-native';
@@ -12,20 +12,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
   Badge,
-  HeroBannerCard,
   ListSection,
   ResponsiveContainer,
   ResponsiveGrid,
   SectionCard,
-  StatStrip,
-  ThemeToggle,
 } from '@/components/common';
-import { useThemeControl } from '@/context/theme-context';
-import { useActiveEvent } from '@/hooks/queries/use-event-queries';
-import { useHouseholdsQuery } from '@/hooks/queries/use-guest-queries';
-import { useRoomsQuery } from '@/hooks/queries/use-operations-queries';
-import { useAppStore } from '@/store/use-app-store';
-import { getDashboardMetrics } from '@/utils/metrics';
+import { useRolesQuery } from '@/hooks/queries/use-auth-queries';
+import { getRoleHomeRoute } from '@/screens/auth/auth-shared';
+import { API_BASE_URL, getApiErrorMessage } from '@/services/utsav-api';
 
 const ROLE_CARDS: {
   id: string;
@@ -69,8 +63,7 @@ const ROLE_CARDS: {
     subtitle: 'Room & cab info, function RSVPs, AI OCR tickets & masked IDs',
     badge: 'Guest',
     route: '/(guest)',
-    accent:
-      'bg-white dark:bg-slate-900 border-amber-200/80 dark:border-amber-800/70',
+    accent:'bg-white dark:bg-slate-900 border-amber-200/80 dark:border-amber-800/70',
     iconBg: 'bg-amber-500/15',
     Icon: UserCheck,
     iconColor: '#D97706',
@@ -81,67 +74,75 @@ const ROLE_CARDS: {
     subtitle: 'Coordinator bridge, transport, hotel, caterer, decor/AV & profile',
     badge: 'Vendor/Coord',
     route: '/(vendor)',
-    accent:
-      'bg-white dark:bg-slate-900 border-indigo-200/80 dark:border-indigo-800/70',
+    accent:'bg-white dark:bg-slate-900 border-indigo-200/80 dark:border-indigo-800/70',
     iconBg: 'bg-indigo-500/15',
     Icon: Briefcase,
     iconColor: '#6366F1',
   },
 ];
 
-export default function RoleLauncherScreen() {
-  const { activeTemplate } = useActiveEvent();
-  const { data: households = [] } = useHouseholdsQuery();
-  const { data: rooms = [] } = useRoomsQuery();
-  const currentUser = useAppStore((s) => s.currentUser);
-  const { isDark } = useThemeControl();
-  const metrics = getDashboardMetrics(households, rooms);
+function RoleLauncherScreen() {
+  const {
+    data: backendRoles = [],
+    isLoading: rolesLoading,
+    isError: rolesError,
+    error: rolesErrorObj,
+    refetch: refetchRoles,
+  } = useRolesQuery();
 
   return (
     <SafeAreaView className="flex-1 bg-slate-50 dark:bg-slate-950">
       <ResponsiveContainer gap={16}>
-        <HeroBannerCard
-          badge="UtsavOps Platform"
-          rightBadge={`${metrics.totalPax} Pax Live`}
-          title={activeTemplate.title}
-          subtitle={`${activeTemplate.dates} • ${activeTemplate.city}`}
-          footer={`Signed in as ${currentUser.name}`}
-          icon={<Sparkles color="#FCD34D" size={16} />}
-        >
-          <StatStrip
-            variant="glass"
-            className="pt-2 border-t border-white/15"
-            items={[
-              {
-                label: 'Sub-Events',
-                value: activeTemplate.subEvents.length,
-                tone: 'light',
-              },
-              {
-                label: 'Households',
-                value: households.length,
-                tone: 'amber',
-              },
-              {
-                label: 'Rooms Ready',
-                value: `${metrics.allottedRooms}/${metrics.totalRooms}`,
-                tone: 'emerald',
-              },
-            ]}
-          />
-        </HeroBannerCard>
-
         <SectionCard className="gap-2.5">
-          <View className="flex-row items-center justify-between">
-            <Text className="text-xs font-extrabold text-navy-900 dark:text-white">
-              Appearance & Theme
-            </Text>
-            <Badge label={isDark ? 'Dark Mode' : 'Light Mode'} tone="navy" />
+          <View className="flex-row items-center justify-between gap-2">
+            <View className="flex-1">
+              <Text className="text-xs font-extrabold text-navy-900 dark:text-white">
+                Backend Roles (/roles)
+              </Text>
+              <Text className="text-[10.5px] text-slate-500 dark:text-slate-400">
+                {API_BASE_URL || 'Mock API'}
+              </Text>
+            </View>
+            <Pressable
+              onPress={() => refetchRoles()}
+              className="flex-row items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800"
+            >
+              <RefreshCw color="#64748B" size={11} />
+              <Text className="text-[10.5px] font-bold text-slate-700 dark:text-slate-200">
+                Refresh
+              </Text>
+            </Pressable>
           </View>
-          <ThemeToggle variant="segmented" />
+
+          {rolesLoading ? (
+            <Text className="text-xs text-slate-500 dark:text-slate-400">
+              Loading roles from server...
+            </Text>
+          ) : rolesError ? (
+            <Text className="text-xs font-semibold text-rose-600 dark:text-rose-400">
+              {getApiErrorMessage(rolesErrorObj, 'Could not load /roles')}
+            </Text>
+          ) : backendRoles.length === 0 ? (
+            <Text className="text-xs text-slate-500 dark:text-slate-400">
+              No active roles returned.
+            </Text>
+          ) : (
+            <View className="flex-row flex-wrap gap-2">
+              {backendRoles.map((r) => (
+                <Pressable
+                  key={r.roleId}
+                  onPress={() => {
+                    if (r.roleKind) router.push(getRoleHomeRoute(r.roleKind));
+                  }}
+                >
+                  <Badge label={`${r.roleType} (#${r.roleId})`} tone="navy" />
+                </Pressable>
+              ))}
+            </View>
+          )}
         </SectionCard>
 
-        <ListSection title="Live Role Perspective Switcher">
+        <ListSection title="UtsavOps Platform">
           <ResponsiveGrid phoneColumns={1} tabletColumns={2} gap={12}>
             {ROLE_CARDS.map((card) => {
               const RoleIcon = card.Icon;
@@ -202,3 +203,4 @@ export default function RoleLauncherScreen() {
     </SafeAreaView>
   );
 }
+export default RoleLauncherScreen;

@@ -1,16 +1,20 @@
 export { AppModal } from './AppModal';
+export { CardActionButtons } from './CardActionButtons';
+export { ConfirmDeleteModal } from './ConfirmDeleteModal';
+export { FormActionFooter } from './FormActionFooter';
+export { HeaderActionPill } from './HeaderActionPill';
 export { HeroBannerCard } from './HeroBannerCard';
 export { HomeMenuGrid } from './HomeMenuGrid';
 export { InfoRow } from './InfoRow';
 export { SegmentedTabs } from './SegmentedTabs';
 export { SelectableCard } from './SelectableCard';
 export { StatStrip } from './StatStrip';
-
 export { AppButton } from '../ui/AppButton';
 export { AppInput } from '../ui/AppInput';
 export { Badge } from '../ui/Badge';
 export { ChipSelector } from '../ui/ChipSelector';
 export { EmptyState } from '../ui/EmptyState';
+export { FieldGroup } from '../ui/FieldGroup';
 export { ListSection } from '../ui/ListSection';
 export { ModalShell } from '../ui/ModalShell';
 export { ResponsiveContainer } from '../ui/ResponsiveContainer';

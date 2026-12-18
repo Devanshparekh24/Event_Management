@@ -63,6 +63,7 @@ export const useAppStore = create<AppStoreState>((set) => ({
 
   regFlow: {
     step: 'DETAILS',
+    purpose: 'REGISTER',
     fullName: 'Rohan Singhania',
     countryCode: '+91',
     mobile: '98251 64022',

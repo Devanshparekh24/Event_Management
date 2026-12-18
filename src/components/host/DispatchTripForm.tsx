@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { AppButton } from '@/components/ui/AppButton';
+import { FormActionFooter } from '@/components/common/FormActionFooter';
 import { AppInput } from '@/components/ui/AppInput';
 import { type DispatchInput, dispatchSchema } from '@/schemas/operations.schema';
 import { useAppStore } from '@/store/use-app-store';
@@ -87,32 +87,17 @@ export function DispatchTripForm({
         error={errors.plateNo}
       />
 
-      <View className="flex-row gap-2 pt-1">
-        {onCancel ? (
-          <AppButton
-            label="Cancel"
-            onPress={onCancel}
-            variant="outline"
-            size="md"
-            fullWidth={false}
-            disabled={loading}
-            className="flex-1"
-          />
-        ) : null}
-        <AppButton
-          label={
-            onCancel
-              ? 'Confirm & Sync'
-              : 'Confirm Dispatch & Sync to Guest App'
-          }
-          onPress={handleSave}
-          variant="success"
-          size="md"
-          fullWidth={!onCancel}
-          loading={loading}
-          className={onCancel ? 'flex-1' : ''}
-        />
-      </View>
+      <FormActionFooter
+        submitLabel={
+          onCancel
+            ? 'Confirm & Sync'
+            : 'Confirm Dispatch & Sync to Guest App'
+        }
+        submitVariant="success"
+        onSubmit={handleSave}
+        onCancel={onCancel}
+        loading={loading}
+      />
     </View>
   );
 }
