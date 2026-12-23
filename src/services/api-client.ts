@@ -1,9 +1,38 @@
-export const API_BASE_URL = (process.env.EXPO_PUBLIC_API_URL || '').replace(
-  /\/+$/,
-  '',
+import Constants from 'expo-constants';
+import { Platform } from 'react-native';
+
+function resolveApiBaseUrl(rawUrl: string): string {
+  const cleaned = rawUrl.replace(/\/+$/, '');
+  if (!__DEV__ || Platform.OS === 'web') return cleaned;
+
+  const isLocalHost = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/i.test(
+    cleaned,
+  );
+  if (!isLocalHost) return cleaned;
+
+  const hostUri = Constants.expoConfig?.hostUri;
+  const metroHost = hostUri ? hostUri.split(':')[0] : '';
+  if (metroHost && metroHost !== 'localhost' && metroHost !== '127.0.0.1') {
+    return cleaned.replace(
+      /^(https?:\/\/)(localhost|127\.0\.0\.1)/i,
+      `$1${metroHost}`,
+    );
+  }
+
+  if (Platform.OS === 'android') {
+    return cleaned.replace(
+      /^(https?:\/\/)(localhost|127\.0\.0\.1)/i,
+      '$110.0.2.2',
+    );
+  }
+
+  return cleaned;
+}
+
+export const API_BASE_URL = resolveApiBaseUrl(
+  process.env.EXPO_PUBLIC_API_URL || 'http://localhost:4000/api',
 );
 
-export const USE_MOCK_API = API_BASE_URL.length === 0;
 
 let authToken: string | null = null;
 
@@ -86,14 +115,27 @@ async function request<T>(
 ): Promise<T> {
   const { params, headers = {}, body, timeoutMs = 15000, signal } = options;
 
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
-  if (signal) {
-    signal.addEventListener('abort', () => controller.abort(), { once: true });
+  let timeoutId: ReturnType<typeof setTimeout> | undefined;
+  const url = buildUrl(path, params);
+
+  if (__DEV__) {
+    const safeBody =
+      body && typeof body === 'object' && !Array.isArray(body)
+        ? Object.fromEntries(
+            Object.entries(body as Record<string, unknown>).map(([k, v]) =>
+              /password|token|secret/i.test(k) ? [k, '***'] : [k, v],
+            ),
+          )
+        : body;
+    if (safeBody !== undefined) {
+      console.log(`[API ->] ${method} ${url}`, safeBody);
+    } else {
+      console.log(`[API ->] ${method} ${url}`);
+    }
   }
 
   try {
-    const response = await fetch(buildUrl(path, params), {
+    const fetchPromise = fetch(url, {
       method,
       headers: {
         Accept: 'application/json',
@@ -102,8 +144,22 @@ async function request<T>(
         ...headers,
       },
       body: body !== undefined ? JSON.stringify(body) : undefined,
-      signal: controller.signal,
+      ...(signal ? { signal } : {}),
     });
+
+    const timeoutPromise = new Promise<never>((_, reject) => {
+      timeoutId = setTimeout(() => {
+        reject(
+          new ApiError({
+            message: `Request timed out reaching ${url}. Verify your backend is running on 0.0.0.0 and allowed by Windows Firewall.`,
+            status: 408,
+            code: 'TIMEOUT',
+          }),
+        );
+      }, timeoutMs);
+    });
+
+    const response = await Promise.race([fetchPromise, timeoutPromise]);
 
     const contentType = response.headers.get('content-type') || '';
     const payload = contentType.includes('application/json')
@@ -111,12 +167,21 @@ async function request<T>(
       : await response.text().catch(() => null);
 
     if (!response.ok) {
+      if (__DEV__) {
+        console.warn(`[API ${response.status}] ${method} ${url}`, payload);
+      }
       const errObj =
         payload && typeof payload === 'object'
           ? (payload as Record<string, unknown>)
           : null;
+      const arrayMessage = Array.isArray(errObj?.message)
+        ? errObj.message
+            .filter((item): item is string => typeof item === 'string')
+            .join(', ')
+        : '';
       const message =
         (typeof errObj?.message === 'string' && errObj.message) ||
+        arrayMessage ||
         (typeof errObj?.error === 'string' && errObj.error) ||
         `Request failed with status ${response.status}`;
 
@@ -126,6 +191,10 @@ async function request<T>(
         code: typeof errObj?.code === 'string' ? errObj.code : undefined,
         details: errObj?.details ?? payload,
       });
+    }
+
+    if (__DEV__) {
+      console.log(`[API <- ${response.status}] ${method} ${url}`);
     }
 
     if (
@@ -140,9 +209,12 @@ async function request<T>(
     return payload as T;
   } catch (err) {
     if (err instanceof ApiError) throw err;
+    if (__DEV__) {
+      console.warn(`[API NETWORK ERROR] ${method} ${url}`, err);
+    }
     if (err instanceof Error && err.name === 'AbortError') {
       throw new ApiError({
-        message: 'Request timed out. Please check your connection.',
+        message: 'Request was canceled or timed out.',
         status: 408,
         code: 'TIMEOUT',
       });
@@ -156,7 +228,7 @@ async function request<T>(
       code: 'NETWORK_ERROR',
     });
   } finally {
-    clearTimeout(timeoutId);
+    if (timeoutId) clearTimeout(timeoutId);
   }
 }
 

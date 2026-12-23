@@ -20,7 +20,7 @@ import {
   useVerifyOtpMutation,
 } from '@/hooks/queries/use-auth-queries';
 import { otpSchema } from '@/schemas/auth.schema';
-import { getRoleHomeRoute } from '@/screens/auth/auth-shared';
+import { EVENT_MASTER_ROUTE } from '@/screens/auth/auth-shared';
 import { useAppStore } from '@/store/use-app-store';
 import { handleError } from '@/utils/error-handler';
 import { validateWithZod } from '@/utils/validation';
@@ -31,6 +31,7 @@ const OTP_SLOTS = [0, 1, 2, 3, 4, 5] as const;
 export default function OtpVerificationScreen() {
   const regFlow = useAppStore((s) => s.regFlow);
   const updateRegFlow = useAppStore((s) => s.updateRegFlow);
+  const updateLoginForm = useAppStore((s) => s.updateLoginForm);
   const setEnteredOtpDigit = useAppStore((s) => s.setEnteredOtpDigit);
   const showToast = useAppStore((s) => s.showToast);
   const { isDark } = useThemeControl();
@@ -84,6 +85,18 @@ export default function OtpVerificationScreen() {
   const handleResend = async () => {
     if (secondsLeft > 0 || sendOtpMutation.isPending) return;
     setOtpError(null);
+
+    if (!isLoginFlow) {
+      const code = String(Math.floor(100000 + Math.random() * 900000));
+      updateRegFlow({
+        generatedOtp: code,
+        enteredOtp: ['', '', '', '', '', ''],
+      });
+      setSecondsLeft(RESEND_COOLDOWN_SEC);
+      showToast(`New demo OTP: ${code}`);
+      return;
+    }
+
     try {
       const res = await sendOtpMutation.mutateAsync({
         countryCode: regFlow.countryCode,
@@ -98,8 +111,8 @@ export default function OtpVerificationScreen() {
       setSecondsLeft(RESEND_COOLDOWN_SEC);
       showToast(
         code
-          ? `New OTP ${code} sent to ${regFlow.countryCode} ${regFlow.mobile}`
-          : `New OTP sent to ${regFlow.countryCode} ${regFlow.mobile}`,
+          ? `New OTP ${code} sent to ${regFlow.mobile}`
+          : `New OTP sent to ${regFlow.mobile}`,
       );
     } catch (err) {
       handleError(err, { context: 'ResendOtp', setError: setOtpError });
@@ -116,6 +129,25 @@ export default function OtpVerificationScreen() {
     }
 
     setOtpError(null);
+
+    if (!isLoginFlow) {
+      if (regFlow.generatedOtp && result.data.code !== regFlow.generatedOtp) {
+        const msg = `Invalid OTP. Demo code is ${regFlow.generatedOtp}`;
+        setOtpError(msg);
+        showToast(msg, 'amber');
+        return;
+      }
+
+      updateRegFlow({
+        step: 'VERIFIED',
+        enteredOtp: ['', '', '', '', '', ''],
+      });
+      updateLoginForm({ mobile: regFlow.mobile, password: '' });
+      showToast('Mobile verified! Please sign in to continue.');
+      router.replace('/(auth)/login');
+      return;
+    }
+
     try {
       const res = await verifyOtpMutation.mutateAsync({
         countryCode: regFlow.countryCode,
@@ -128,17 +160,8 @@ export default function OtpVerificationScreen() {
         primaryIntent: regFlow.primaryIntent,
       });
 
-      if (isLoginFlow) {
-        showToast(`Welcome back, ${res.user.name}!`);
-        router.replace(getRoleHomeRoute(res.role));
-      } else {
-        updateRegFlow({
-          step: 'VERIFIED',
-          enteredOtp: ['', '', '', '', '', ''],
-        });
-        showToast('Mobile verified! Please sign in to continue.');
-        router.replace('/(auth)/login');
-      }
+      showToast(`Welcome back, ${res.user.name || res.user.mobile || ''}!`);
+      router.replace(EVENT_MASTER_ROUTE);
     } catch (err) {
       handleError(err, { context: 'VerifyOtp', setError: setOtpError });
     }

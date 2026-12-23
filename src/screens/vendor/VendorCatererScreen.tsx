@@ -17,11 +17,15 @@ export default function VendorCatererScreen() {
   const catererMeal = useAppStore((s) => s.catererMeal);
   const catererBuffer10 = useAppStore((s) => s.catererBuffer10);
 
+  const activeDate = catererDate || activeTemplate.subEvents[0]?.date || '';
+  const activeMeal =
+    catererMeal || activeTemplate.subEvents[0]?.meals[0] || '';
+
   const counts = computeCateringCounts(
     activeTemplate,
     households,
-    catererDate,
-    catererMeal,
+    activeDate,
+    activeMeal,
     catererBuffer10,
   );
 
@@ -33,7 +37,7 @@ export default function VendorCatererScreen() {
       title="Marwar Royal Kitchens"
     >
       <HeroBannerCard
-        badge={`${catererDate} • ${catererMeal}`}
+        badge={`${activeDate} • ${activeMeal}`}
         subtitle={`${counts.residingCount} Residing + ${counts.visitingCount} Visiting + ${counts.bufferPlates} Buffer`}
       >
         <Text className="text-3xl font-extrabold text-white">

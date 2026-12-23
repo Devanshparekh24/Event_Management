@@ -39,16 +39,23 @@ export default function VendorProfileScreen({
   const showToast = useAppStore((s) => s.showToast);
 
   const activeVendor =
-    vendors.find((v) => v.id === selectedVendorId) || vendors[0];
+    vendors.find((v) => v.id === selectedVendorId) || vendors[0] || null;
 
-  const [mode, setMode] = useState<'UPDATE' | 'REGISTER'>('UPDATE');
-  const [businessName, setBusinessName] = useState(activeVendor.name);
-  const [contactPerson, setContactPerson] = useState(activeVendor.contact);
-  const [phone, setPhone] = useState(activeVendor.phone);
-  const [city, setCity] = useState(activeVendor.city || 'Bikaner');
-  const [quote, setQuote] = useState(String(activeVendor.quote));
+  const [mode, setMode] = useState<'UPDATE' | 'REGISTER'>(
+    activeVendor ? 'UPDATE' : 'REGISTER',
+  );
+  const [businessName, setBusinessName] = useState(activeVendor?.name || '');
+  const [contactPerson, setContactPerson] = useState(
+    activeVendor?.contact || '',
+  );
+  const [phone, setPhone] = useState(activeVendor?.phone || '');
+  const [city, setCity] = useState(activeVendor?.city || '');
+  const [quote, setQuote] = useState(
+    activeVendor?.quote ? String(activeVendor.quote) : '',
+  );
   const [selectedCats, setSelectedCats] = useState<string[]>(
-    activeVendor.services || [activeVendor.category],
+    activeVendor?.services ||
+      (activeVendor?.category ? [activeVendor.category] : []),
   );
   const [customCat, setCustomCat] = useState('');
   const [errors, setErrors] = useState<Record<string, string | undefined>>({});
@@ -96,7 +103,7 @@ export default function VendorProfileScreen({
     }
 
     setErrors({});
-    if (mode === 'UPDATE') {
+    if (mode === 'UPDATE' && activeVendor) {
       await updateVendorMutation.mutateAsync({
         vendorId: activeVendor.id,
         ...result.data,

@@ -41,7 +41,16 @@
           "contactsPermission": "Allow UtsavOps to access your contacts to import event guests."
         }
       ],
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      [
+        "@sentry/react-native/expo",
+        {
+          "url": "https://sentry.io/",
+          "note": "Use SENTRY_AUTH_TOKEN env to authenticate with Sentry.",
+          "project": "event-management",
+          "organization": "devansh-dl"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

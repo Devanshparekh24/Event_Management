@@ -19,8 +19,12 @@ export interface ServiceBudget {
 
 export interface SubEvent {
   id: string;
+  eventId?: string;
   name: string;
   date: string;
+  fromDate?: string;
+  toDate?: string;
+  city?: string;
   time: string;
   endTime?: string;
   venueArea?: string;
@@ -31,7 +35,31 @@ export interface SubEvent {
   serviceBudgets?: ServiceBudget[];
 }
 
+export interface EventTypeMasterItem {
+  eventTypeId: number;
+  eventTypeName: string;
+  typeKey: EventTypeKey;
+  isActive: boolean;
+}
+
+export interface SubEventCatalogItem {
+  subEventId: string;
+  eventId?: string;
+  name: string;
+  venueArea: string;
+  city: string;
+  eventDate: string;
+  fromDate: string;
+  toDate: string;
+}
+
 export interface EventTemplate {
+  eventId?: string;
+  eventTypeId?: number;
+  ownerUserId?: string;
+  roleId?: number;
+  roleKind?: RoleKind;
+  roleLabel?: string;
   type: EventTypeKey;
   label: string;
   title: string;
@@ -45,6 +73,19 @@ export type EventTemplatesMap = Record<string, EventTemplate>;
 
 export interface EventListItem extends EventTemplate {
   key: string;
+}
+
+export interface InvitedEvent {
+  id: string;
+  eventId?: number | string;
+  eventName: string;
+  subEventName?: string;
+  date?: string;
+  city?: string;
+  venue?: string;
+  hostName?: string;
+  rsvpStatus: string;
+  guestDetailId?: number | string;
 }
 
 export type GuestType = 'INDIVIDUAL' | 'FAMILY_GROUP' | 'FRIEND_GROUP';
@@ -185,11 +226,58 @@ export interface RoleMasterItem {
   roleKind?: RoleKind;
 }
 
+export interface UserEventRoleMappingItem {
+  userRoleId?: string | number;
+  userId: string | number;
+  eventId: string | number;
+  roleId: string | number;
+  roleType?: string;
+  roleKind?: RoleKind;
+  isActive: boolean;
+}
+
+export interface UserRightsItem {
+  rightsId?: string | number;
+  userId: string | number;
+  eventId: string | number;
+  isView: boolean;
+  isAdd: boolean;
+  isEdit: boolean;
+  isDelete: boolean;
+  isSpecial: boolean;
+}
+
+export type AppScreenCode =
+  | 'EVENT_MASTER'
+  | 'HOST_DASHBOARD'
+  | 'SUB_EVENTS'
+  | 'GUESTS'
+  | 'OPERATIONS'
+  | 'CATERER'
+  | 'VENDORS'
+  | 'GUEST_CONCIERGE'
+  | 'GUEST_RSVP'
+  | 'GUEST_DOCUMENTS'
+  | 'VENDOR_PORTAL'
+  | string;
+
+export interface ScreenAccessRights {
+  screenCode?: AppScreenCode;
+  isView: boolean;
+  isAdd: boolean;
+  isEdit: boolean;
+  isDelete: boolean;
+  isSpecial: boolean;
+}
+
 export interface UserSession {
+  userId?: string | number;
   name: string;
+  mobile?: string;
   phone: string;
   email?: string;
   city: string;
+  dob?: string;
   role?: RoleKind;
   verified: boolean;
 }
@@ -202,9 +290,15 @@ export interface RegFlowState {
   mobile: string;
   email: string;
   city: string;
+  dob: string;
   primaryIntent: PrimaryIntent;
   generatedOtp: string;
   enteredOtp: string[];
+}
+
+export interface LoginFormState {
+  mobile: string;
+  password: string;
 }
 
 export type ToastType = 'success' | 'amber' | 'rose' | string;

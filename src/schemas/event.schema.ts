@@ -1,12 +1,34 @@
 import { z } from 'zod';
 
+const isoDateSchema = z
+  .string()
+  .trim()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD format (e.g., 2026-12-23)');
+
+export const hostEventSubEventSchema = z.object({
+  name: z.string().trim().optional(),
+  venueArea: z.string().trim().min(2, 'Venue place is required'),
+  city: z.string().trim().min(2, 'City is required'),
+  eventDate: isoDateSchema,
+  fromDate: isoDateSchema,
+  toDate: isoDateSchema,
+  date: z.string().trim().optional(),
+});
+
 export const hostEventSchema = z.object({
-  typeKey: z.enum(['WEDDING', 'ANNIVERSARY', 'BIRTHDAY', 'HOUSEWARMING']),
+  typeKey: z.string().trim().optional(),
+  eventTypeId: z
+    .number({ error: 'Select an event category' })
+    .int()
+    .positive('Select an event category'),
   title: z.string().trim().min(3, 'Event name must be at least 3 characters'),
-  city: z.string().trim().min(2, 'Host city is required'),
-  dates: z.string().trim().min(3, 'Event dates are required'),
-  venue: z.string().trim().min(3, 'Primary venue is required'),
+  city: z.string().trim().optional(),
+  dates: z.string().trim().optional(),
+  venue: z.string().trim().optional(),
   includeStarterSubEvents: z.boolean().optional(),
+  subEvents: z
+    .array(hostEventSubEventSchema)
+    .min(1, 'Add at least one sub-event detail'),
 });
 
 export const hostEventsBatchSchema = z
@@ -14,17 +36,12 @@ export const hostEventsBatchSchema = z
   .min(1, 'Add at least one event');
 
 export const subEventSchema = z.object({
-  name: z.string().trim().min(3, 'Sub-event name is required'),
-  date: z.string().trim().min(2, 'Date is required (e.g., 28 Jan)'),
-  time: z.string().trim().min(2, 'Start time is required'),
-  venueArea: z.string().trim().min(2, 'Venue area is required'),
-  dress: z.string().trim().min(2, 'Dress code is required'),
-  expectedPax: z.preprocess((val) => {
-    if (val === '' || val === null || val === undefined) return undefined;
-    const n = Number(String(val).trim());
-    return Number.isNaN(n) ? val : n;
-  }, z.number().int('Pax must be a whole number').min(0, 'Pax cannot be negative').max(50000, 'Max 50,000 Pax').optional()),
-  meals: z.array(z.string()).min(1, 'Select at least one meal session'),
+  eventId: z.number().int().positive('Select a valid event').optional(),
+  venuePlace: z.string().trim().min(2, 'Venue place is required'),
+  city: z.string().trim().min(2, 'City is required'),
+  eventDate: isoDateSchema,
+  fromDate: isoDateSchema,
+  toDate: isoDateSchema,
 });
 
 export type HostEventInput = z.infer<typeof hostEventSchema>;

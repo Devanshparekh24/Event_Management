@@ -1,13 +1,15 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { queryKeys } from '@/lib/query-client';
-import { setAuthToken, utsavApi } from '@/services/utsav-api';
+import { utsavApi } from '@/services/utsav-api';
 import { useAppStore } from '@/store/use-app-store';
 
-export function useRolesQuery() {
+export function useRolesQuery(enabled = true) {
   return useQuery({
     queryKey: queryKeys.roles,
     queryFn: utsavApi.fetchRoles,
+    enabled,
+    retry: false,
   });
 }
 
@@ -19,29 +21,27 @@ export function useSendOtpMutation() {
 }
 
 export function useVerifyOtpMutation() {
-  const setCurrentUser = useAppStore((s) => s.setCurrentUser);
+  const setSession = useAppStore((s) => s.setSession);
 
   return useMutation({
     mutationFn: utsavApi.verifyOtp,
     meta: { skipGlobalError: true },
     onSuccess: (res, variables) => {
       if (variables.purpose === 'LOGIN') {
-        if (res.token) setAuthToken(res.token);
-        setCurrentUser(res.user);
+        setSession({ token: res.token, user: res.user });
       }
     },
   });
 }
 
 export function useLoginPasswordMutation() {
-  const setCurrentUser = useAppStore((s) => s.setCurrentUser);
+  const setSession = useAppStore((s) => s.setSession);
 
   return useMutation({
     mutationFn: utsavApi.loginWithPassword,
     meta: { skipGlobalError: true },
     onSuccess: (res) => {
-      if (res.token) setAuthToken(res.token);
-      setCurrentUser(res.user);
+      setSession({ token: res.token, user: res.user });
     },
   });
 }
@@ -51,4 +51,16 @@ export function useRegisterMutation() {
     mutationFn: utsavApi.registerUser,
     meta: { skipGlobalError: true },
   });
+}
+
+export function useLogout() {
+  const qc = useQueryClient();
+  const logout = useAppStore((s) => s.logout);
+  const showToast = useAppStore((s) => s.showToast);
+
+  return () => {
+    logout();
+    qc.clear();
+    showToast('Signed out cleanly.');
+  };
 }

@@ -13,6 +13,7 @@ import { HeroBannerCard } from '@/components/common';
 import { ScreenShell } from '@/components/ui/ScreenShell';
 import { SectionCard } from '@/components/ui/SectionCard';
 import { useThemeControl } from '@/context/theme-context';
+import { EVENT_MASTER_ROUTE } from '@/screens/auth/auth-shared';
 import { useAppStore } from '@/store/use-app-store';
 
 export default function VerifiedAccountScreen() {
@@ -66,7 +67,7 @@ export default function VerifiedAccountScreen() {
 
         <TouchableRipple
           borderless
-          onPress={() => router.replace('/(host)')}
+          onPress={() => router.replace(EVENT_MASTER_ROUTE)}
           rippleColor="rgba(255, 255, 255, 0.18)"
           className="rounded-2xl overflow-hidden bg-navy-900 dark:bg-navy-950 p-3.5"
         >
@@ -76,10 +77,10 @@ export default function VerifiedAccountScreen() {
             </View>
             <View className="flex-1">
               <Text className="text-xs font-extrabold text-white">
-                Open Active Host Command Center
+                Open Event Master
               </Text>
               <Text className="text-[11px] text-slate-300 mt-0.5">
-                Manage guests, rooms & catering counts
+                View your hosted events, invitations & role workspace
               </Text>
             </View>
             <ArrowRight color="#FBBF24" size={16} />

@@ -4,17 +4,23 @@ import type {
   AuthPurpose,
   DietType,
   EventTemplatesMap,
+  EventTypeMasterItem,
   GenderType,
   GuestType,
   Household,
   InvitationType,
+  InvitedEvent,
   PickupTrip,
   PrimaryIntent,
   RoleKind,
   RoleMasterItem,
   RoomItem,
+  ScreenAccessRights,
   SubEvent,
+  SubEventCatalogItem,
   TripDirection,
+  UserEventRoleMappingItem,
+  UserRightsItem,
   UserSession,
   VehicleItem,
   VendorItem,
@@ -43,7 +49,6 @@ export interface VerifyOtpPayload {
 }
 
 export interface LoginPasswordPayload {
-  countryCode?: string;
   mobile: string;
   password: string;
 }
@@ -51,14 +56,29 @@ export interface LoginPasswordPayload {
 export interface AuthSessionResponse {
   token: string;
   user: UserSession;
-  role: RoleKind;
+}
+
+export interface UserErrorLogPayload {
+  error_id?: number;
+  screen_name: string;
+  function_name: string;
+  file_name: string;
+  line_number: number;
+  error_message: string;
+  error_stack: string;
+  error_type: string;
+  is_fatal: boolean;
+  user_id?: number;
+  device_info: Record<string, unknown>;
+  app_version: string;
+  platform: string;
+  created_at?: string;
 }
 
 export interface RegisterResponse {
   otpPreview?: string;
   expiresInSec: number;
-  user: UserSession;
-  role: RoleKind;
+  user: UserSession
 }
 
 export interface HouseholdMemberDraft {
@@ -69,7 +89,6 @@ export interface HouseholdMemberDraft {
   diet?: DietType | string;
   idVerified?: boolean;
 }
-
 export interface HouseholdDraftPayload {
   guestType?: GuestType;
   groupName?: string;
@@ -85,17 +104,14 @@ export interface HouseholdDraftPayload {
   invitationNote?: string;
   existingMembers?: Household['members'];
 }
-
 export interface SubEventDraft {
-  name: string;
-  date: string;
-  time: string;
-  venueArea: string;
-  dress: string;
-  expectedPax?: number;
-  meals: string[];
+  eventId?: number;
+  venuePlace: string;
+  city: string;
+  eventDate: string;
+  fromDate: string;
+  toDate: string;
 }
-
 export interface PickupTripDraft {
   batchCode: string;
   direction?: TripDirection;
@@ -107,57 +123,89 @@ export interface PickupTripDraft {
   householdIds: string[];
   createdBy: string;
 }
-
+export interface CreateUserEventRoleMappingPayload {
+  userId: number;
+  roleId: number;
+  eventId: number;
+  isActive?: boolean;
+}
+export interface CreateUserRightsPayload {
+  user_id: number;
+  event_id: number;
+  is_view: boolean;
+  is_add: boolean;
+  is_edit: boolean;
+  is_delete: boolean;
+  is_special: boolean;
+}
+export interface CreateEventsInputWithUser {
+  events: HostEventInput | HostEventInput[];
+  userId?: string | number | null;
+}
 export interface CreateEventsResponse {
   createdKeys: string[];
   eventTemplates: EventTemplatesMap;
-  households: Household[];
+  households?: Household[];
 }
-
 export interface DeleteEventResponse {
   deletedKey: string | null;
   fallbackKey: string;
   eventTemplates: EventTemplatesMap;
 }
-
 export interface AddSubEventResponse {
   created: SubEvent;
   eventTemplates: EventTemplatesMap;
   households: Household[];
 }
-
 export interface UpdateSubEventResponse {
   updated: SubEvent | null;
   eventTemplates: EventTemplatesMap;
 }
-
 export interface DeleteSubEventResponse {
   deletedId: string;
   eventTemplates: EventTemplatesMap;
   households: Household[];
 }
-
 export interface DeleteHouseholdResponse {
   households: Household[];
   rooms: RoomItem[];
 }
-
 export interface AddVendorResponse {
   created: VendorItem;
   vendors: VendorItem[];
 }
-
 export interface UtsavApiService {
   fetchRoles(): Promise<RoleMasterItem[]>;
+  fetchEventTypes(): Promise<EventTypeMasterItem[]>;
+  fetchSubEvents(): Promise<SubEventCatalogItem[]>;
+  fetchUserEventRoleMappings(
+    userId?: string | number | null,
+  ): Promise<UserEventRoleMappingItem[]>;
+  createUserEventRoleMapping(
+    payload: CreateUserEventRoleMappingPayload,
+  ): Promise<UserEventRoleMappingItem>;
+  fetchUserRights(
+    userId?: string | number | null,
+  ): Promise<UserRightsItem[]>;
+  createUserRights(payload: CreateUserRightsPayload): Promise<UserRightsItem>;
+  fetchEventRights?(payload: {
+    eventId: string | number;
+    roleId?: number | null;
+    roleKind?: RoleKind;
+  }): Promise<Record<string, ScreenAccessRights>>;
 
   sendOtp(payload: SendOtpPayload): Promise<SendOtpResponse>;
   verifyOtp(payload: VerifyOtpPayload): Promise<AuthSessionResponse>;
   loginWithPassword(payload: LoginPasswordPayload): Promise<AuthSessionResponse>;
   registerUser(payload: RegisterInput): Promise<RegisterResponse>;
 
-  fetchEventTemplates(): Promise<EventTemplatesMap>;
+  fetchEventTemplates(userId?: string | null): Promise<EventTemplatesMap>;
+  fetchInvitedEvents(): Promise<InvitedEvent[]>;
   createEvents(
-    eventsInput: HostEventInput | HostEventInput[],
+    eventsInput:
+      | HostEventInput
+      | HostEventInput[]
+      | CreateEventsInputWithUser,
   ): Promise<CreateEventsResponse>;
   updateEventTemplate(payload: {
     eventKey?: string;

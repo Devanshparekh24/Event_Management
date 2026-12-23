@@ -1,23 +1,46 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { INITIAL_HOUSEHOLDS } from '@/data/mock-households';
 import { queryKeys } from '@/lib/query-client';
 import { utsavApi } from '@/services/utsav-api';
 import { useAppStore } from '@/store/use-app-store';
+import type { Household } from '@/types/models';
+
+const EMPTY_HOUSEHOLDS: Household[] = [];
+const EMPTY_HOUSEHOLD: Household = {
+  id: '',
+  groupName: '',
+  captain: '',
+  phone: '',
+  originCity: '',
+  paxCount: 0,
+  stayType: 'RESIDING',
+  guestType: 'FAMILY_GROUP',
+  invitationType: 'Family',
+  invitationNote: '',
+  rsvpConfirmed: false,
+  subEventRsvps: {},
+  outboundTicket: null,
+  returnTicket: null,
+  idStatus: 'PENDING',
+  roomIds: [],
+  pickupTripId: null,
+  members: [],
+};
 
 export function useHouseholdsQuery() {
   return useQuery({
     queryKey: queryKeys.households,
     queryFn: utsavApi.fetchHouseholds,
-    initialData: INITIAL_HOUSEHOLDS,
   });
 }
 
 export function useActiveHousehold() {
-  const { data: households = INITIAL_HOUSEHOLDS } = useHouseholdsQuery();
+  const { data: households = EMPTY_HOUSEHOLDS } = useHouseholdsQuery();
   const selectedHouseholdId = useAppStore((s) => s.selectedHouseholdId);
   const activeHousehold =
-    households.find((h) => h.id === selectedHouseholdId) || households[0];
+    households.find((h) => h.id === selectedHouseholdId) ||
+    households[0] ||
+    EMPTY_HOUSEHOLD;
 
   return { households, activeHousehold };
 }

@@ -28,11 +28,14 @@ export default function HostCatererScreen() {
   const showToast = useAppStore((s) => s.showToast);
 
   const uniqueDates = [...new Set(activeTemplate.subEvents.map((s) => s.date))];
+  const activeDate = catererDate || uniqueDates[0] || '';
+  const activeMeal =
+    catererMeal || activeTemplate.subEvents[0]?.meals[0] || '';
   const counts = computeCateringCounts(
     activeTemplate,
     households,
-    catererDate,
-    catererMeal,
+    activeDate,
+    activeMeal,
     catererBuffer10,
   );
 
@@ -60,20 +63,20 @@ export default function HostCatererScreen() {
 
         <ChipSelector
           items={uniqueDates}
-          selectedValue={catererDate}
+          selectedValue={activeDate}
           onSelect={setCatererDate}
         />
 
         <ChipSelector
           items={MEAL_OPTIONS}
-          selectedValue={catererMeal}
+          selectedValue={activeMeal}
           onSelect={setCatererMeal}
           accentTone="amber"
         />
       </SectionCard>
 
       <HeroBannerCard
-        badge={`${catererDate} • ${catererMeal}`}
+        badge={`${activeDate} • ${activeMeal}`}
         icon={
           <View className="w-9 h-9 rounded-2xl bg-amber-500/20 items-center justify-center">
             <Utensils color="#FBBF24" size={18} />

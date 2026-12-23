@@ -5,6 +5,7 @@ import { Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
+import { EVENT_MASTER_ROUTE } from '@/screens/auth/auth-shared';
 import { useResponsive } from '@/hooks/use-responsive';
 
 export interface RoleHeaderProps {
@@ -86,11 +87,11 @@ export function RoleHeader({
           {rightSlot}
           {showRoleSwitcher ? (
             <Pressable
-              onPress={() => router.replace('/')}
+              onPress={() => router.replace(EVENT_MASTER_ROUTE)}
               className="px-2.5 py-1.5 rounded-xl bg-white/10 border border-white/15 flex-row items-center gap-1"
             >
               <LayoutGrid color="#FCD34D" size={12} />
-              <Text className="text-white font-bold text-[10px]">Roles</Text>
+              <Text className="text-white font-bold text-[10px]">Events</Text>
             </Pressable>
           ) : null}
           {showThemeToggle ? <ThemeToggle variant="icon" /> : null}

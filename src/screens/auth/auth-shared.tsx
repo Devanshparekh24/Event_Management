@@ -1,54 +1,50 @@
-import type { Href } from 'expo-router';
-import { Eye, EyeOff, Lock } from 'lucide-react-native';
-import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import type { Href } from "expo-router";
+import { Eye, EyeOff, Lock } from "lucide-react-native";
+import { useState } from "react";
+import { Pressable, Text, View } from "react-native";
 
-import { AppInput } from '@/components/common';
-import type { RoleKind } from '@/types/models';
+import { AppInput } from "@/components/common";
 
-export function getRoleHomeRoute(role?: RoleKind): Href {
-  if (role === 'GUEST') return '/(guest)';
-  if (role === 'VENDOR') return '/(vendor)';
-  return '/(host)';
-}
+export const EVENT_MASTER_ROUTE = "/(events)" as Href;
+
+
 
 interface MobileNumberFieldProps {
-  countryCode: string;
   mobile: string;
   onChangeMobile: (mobile: string) => void;
   error?: string;
   label?: string;
   required?: boolean;
   placeholder?: string;
+  maxLength?: number;
 }
 
 export function MobileNumberField({
-  countryCode,
   mobile,
   onChangeMobile,
   error,
-  label = 'Mobile Number',
+  label = "Mobile Number",
   required = true,
-  placeholder = '98200 11009',
+  placeholder = "98200 11009",
+  maxLength = 10,
 }: MobileNumberFieldProps) {
   return (
     <View className="gap-1">
       <Text className="text-xs font-bold text-slate-700 dark:text-slate-300">
         {label}
-        {required ? ' *' : ''}
+        {required ? " *" : ""}
       </Text>
       <View className="flex-row gap-2">
-        <View className="px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 justify-center self-start">
-          <Text className="font-extrabold text-navy-900 dark:text-white text-xs">
-            {countryCode}
-          </Text>
-        </View>
         <AppInput
           value={mobile}
           keyboardType="phone-pad"
           placeholder={placeholder}
-          onChangeText={onChangeMobile}
+          onChangeText={(value) => {
+            const numbersOnly = value.replace(/\D/g, "").slice(0, maxLength);
+            onChangeMobile(numbersOnly);
+          }}
           error={error}
+          maxLength={maxLength}
           className="flex-1"
         />
       </View>
@@ -66,11 +62,11 @@ interface PasswordFieldProps {
 }
 
 export function PasswordField({
-  label = 'Password',
+  label = "Password",
   required = true,
   value,
   onChangeText,
-  placeholder = 'Minimum 6 characters',
+  placeholder = "Minimum 6 characters",
   error,
 }: PasswordFieldProps) {
   const [hidden, setHidden] = useState(true);
@@ -91,7 +87,7 @@ export function PasswordField({
           onPress={() => setHidden((prev) => !prev)}
           hitSlop={8}
           accessibilityRole="button"
-          accessibilityLabel={hidden ? 'Show password' : 'Hide password'}
+          accessibilityLabel={hidden ? "Show password" : "Hide password"}
         >
           {hidden ? (
             <Eye color="#64748B" size={16} />

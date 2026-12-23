@@ -1,6 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { INITIAL_VENDORS } from '@/data/mock-vendors';
 import { queryKeys } from '@/lib/query-client';
 import { utsavApi } from '@/services/utsav-api';
 import { useAppStore } from '@/store/use-app-store';
@@ -9,7 +8,6 @@ export function useVendorsQuery() {
   return useQuery({
     queryKey: queryKeys.vendors,
     queryFn: utsavApi.fetchVendors,
-    initialData: INITIAL_VENDORS,
   });
 }
 

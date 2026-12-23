@@ -16,9 +16,9 @@ export default function AddVendorModal() {
   const serviceCategories = useAppStore((s) => s.serviceCategories);
   const showToast = useAppStore((s) => s.showToast);
 
-  const [category, setCategory] = useState(serviceCategories[0] || 'Caterer');
-  const [name, setName] = useState('Royal Fireworks & Pyro');
-  const [quote, setQuote] = useState('85000');
+  const [category, setCategory] = useState(serviceCategories[0] || '');
+  const [name, setName] = useState('');
+  const [quote, setQuote] = useState('');
   const [errors, setErrors] = useState<Record<string, string | undefined>>({});
 
   const handleSave = async () => {

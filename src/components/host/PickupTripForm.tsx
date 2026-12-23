@@ -42,7 +42,7 @@ function extractInitialDate(initialValues: PickupTrip | null) {
   if (initialValues?.window?.includes('•')) {
     return initialValues.window.split('•')[0].trim();
   }
-  return '26 Jan';
+  return '';
 }
 
 function extractInitialTime(initialValues: PickupTrip | null) {
@@ -50,7 +50,7 @@ function extractInitialTime(initialValues: PickupTrip | null) {
   if (initialValues?.window?.includes('•')) {
     return initialValues.window.split('•')[1].trim();
   }
-  return '10:30 AM';
+  return '';
 }
 
 export interface PickupTripFormProps {
@@ -97,7 +97,7 @@ export function PickupTripForm({
   const [direction, setDirection] = useState<TripDirection>(
     initialValues?.direction || 'ARRIVAL PICKUP',
   );
-  const [hub, setHub] = useState(initialValues?.hub || 'Bikaner Jn. (BKN)');
+  const [hub, setHub] = useState(initialValues?.hub || '');
   const [tripDate, setTripDate] = useState(() =>
     extractInitialDate(initialValues),
   );
@@ -106,9 +106,7 @@ export function PickupTripForm({
   );
   const [vehicleId, setVehicleId] = useState(initialVehicle?.id || '');
   const [vehicle, setVehicle] = useState(
-    initialValues?.vehicle ||
-      initialVehicle?.name ||
-      'Toyota Innova Crysta (AC)',
+    initialValues?.vehicle || initialVehicle?.name || '',
   );
   const [householdIds, setHouseholdIds] = useState<string[]>(
     initialValues?.householdIds?.length

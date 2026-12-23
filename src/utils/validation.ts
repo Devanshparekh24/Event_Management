@@ -1,4 +1,4 @@
-import type { ZodType } from 'zod';
+import type { ZodType } from "zod";
 
 export type ValidationResult<T> =
   | {
@@ -31,9 +31,9 @@ export function validateWithZod<T>(
   const errors: Record<string, string> = {};
   for (const issue of result.error.issues) {
     const fullPath = issue.path.length
-      ? issue.path.map(String).join('.')
-      : '_form';
-    const topField = issue.path.length ? String(issue.path[0]) : '_form';
+      ? issue.path.map(String).join(".")
+      : "_form";
+    const topField = issue.path.length ? String(issue.path[0]) : "_form";
 
     if (!errors[fullPath]) {
       errors[fullPath] = issue.message;
@@ -48,6 +48,6 @@ export function validateWithZod<T>(
     data: null,
     errors,
     firstError:
-      result.error.issues[0]?.message || 'Please check the form fields.',
+      result.error.issues[0]?.message || "Please check the form fields.",
   };
 }

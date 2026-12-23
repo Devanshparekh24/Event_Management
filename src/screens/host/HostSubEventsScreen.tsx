@@ -18,7 +18,9 @@ import {
   useUpdateSubEventMutation,
 } from '@/hooks/queries/use-event-queries';
 import { useHouseholdsQuery } from '@/hooks/queries/use-guest-queries';
+import { useScreenAccess } from '@/hooks/use-screen-access';
 import type { SubEventInput } from '@/schemas/event.schema';
+import { handleError } from '@/services/utsav-api';
 import { useAppStore } from '@/store/use-app-store';
 import type { SubEvent } from '@/types/models';
 import { formatLakhs } from '@/utils/formatters';
@@ -29,6 +31,7 @@ export default function HostSubEventsScreen() {
   const addSubEventMutation = useAddSubEventMutation();
   const updateSubEventMutation = useUpdateSubEventMutation();
   const deleteSubEventMutation = useDeleteSubEventMutation();
+  const subEventAccess = useScreenAccess('SUB_EVENTS');
   const catererDate = useAppStore((s) => s.catererDate);
   const setCatererDate = useAppStore((s) => s.setCatererDate);
   const setCatererMeal = useAppStore((s) => s.setCatererMeal);
@@ -56,41 +59,49 @@ export default function HostSubEventsScreen() {
   );
 
   const handleSaveSubEvent = async (draft: SubEventInput) => {
-    if (formModal?.mode === 'edit') {
-      await updateSubEventMutation.mutateAsync({
-        typeKey: eventTemplateKey,
-        subEventId: formModal.subEvent.id,
-        updates: draft,
-      });
-      setFormModal(null);
-      showToast(`Updated "${draft.name}"!`);
-      return;
-    }
+    try {
+      if (formModal?.mode === 'edit') {
+        await updateSubEventMutation.mutateAsync({
+          typeKey: eventTemplateKey,
+          subEventId: formModal.subEvent.id,
+          updates: draft,
+        });
+        setFormModal(null);
+        showToast(`Updated "${draft.venuePlace}"!`);
+        return;
+      }
 
-    const res = await addSubEventMutation.mutateAsync({
-      typeKey: eventTemplateKey,
-      subEvent: draft,
-    });
-    setCatererDate(res.created.date);
-    setCatererMeal(res.created.meals[0]);
-    setFormModal(null);
-    showToast(`Added "${res.created.name}" & synced Caterer + RSVPs!`);
+      const res = await addSubEventMutation.mutateAsync({
+        typeKey: eventTemplateKey,
+        subEvent: draft,
+      });
+      setCatererDate(res.created.date || draft.eventDate);
+      setCatererMeal(res.created.meals?.[0] || 'Dinner');
+      setFormModal(null);
+      showToast(`Added "${res.created.venueArea || draft.venuePlace}"!`);
+    } catch (err) {
+      handleError(err, { context: 'SaveSubEvent' });
+    }
   };
 
   const handleConfirmDelete = async () => {
     if (!deletingSubEvent) return;
     const target = deletingSubEvent;
-    const res = await deleteSubEventMutation.mutateAsync({
-      typeKey: eventTemplateKey,
-      subEventId: target.id,
-    });
-    const remaining = res.eventTemplates[eventTemplateKey]?.subEvents || [];
-    if (catererDate === target.date) {
-      setCatererDate(remaining[0]?.date || '');
-      setCatererMeal(remaining[0]?.meals?.[0] || 'Dinner');
+    try {
+      const res = await deleteSubEventMutation.mutateAsync({
+        typeKey: eventTemplateKey,
+        subEventId: target.id,
+      });
+      const remaining = res.eventTemplates[eventTemplateKey]?.subEvents || [];
+      if (catererDate === target.date) {
+        setCatererDate(remaining[0]?.date || '');
+        setCatererMeal(remaining[0]?.meals?.[0] || 'Dinner');
+      }
+      setDeletingSubEvent(null);
+      showToast(`Deleted "${target.name}".`, 'amber');
+    } catch (err) {
+      handleError(err, { context: 'DeleteSubEvent' });
     }
-    setDeletingSubEvent(null);
-    showToast(`Deleted "${target.name}".`, 'amber');
   };
 
   return (
@@ -99,21 +110,27 @@ export default function HostSubEventsScreen() {
         showBack
         badge={`Budget ${formatLakhs(totalBudget)}`}
         subtitle={activeTemplate.dates}
-        title={activeTemplate.title}
+        title={activeTemplate.title || 'Sub-Events'}
         rightSlot={
-          <HeaderActionPill
-            label="Add Sub-Event"
-            icon={<Plus color="#0F213E" size={12} strokeWidth={2.75} />}
-            onPress={() => setFormModal({ mode: 'create' })}
-          />
+          subEventAccess.isAdd ? (
+            <HeaderActionPill
+              label="Add Sub-Event"
+              icon={<Plus color="#0F213E" size={12} strokeWidth={2.75} />}
+              onPress={() => setFormModal({ mode: 'create' })}
+            />
+          ) : null
         }
       >
         {activeTemplate.subEvents.length === 0 ? (
           <EmptyState
             title="No Sub-Events Scheduled"
             subtitle="Add your first ceremony or celebration session to unlock RSVP & caterer counts."
-            actionLabel="Add Sub-Event"
-            onAction={() => setFormModal({ mode: 'create' })}
+            actionLabel={subEventAccess.isAdd ? 'Add Sub-Event' : undefined}
+            onAction={
+              subEventAccess.isAdd
+                ? () => setFormModal({ mode: 'create' })
+                : undefined
+            }
           />
         ) : (
           <ResponsiveGrid phoneColumns={1} tabletColumns={2} gap={10}>
@@ -131,8 +148,16 @@ export default function HostSubEventsScreen() {
                   index={idx}
                   venueFallback={activeTemplate.venue}
                   attendingPax={displayedPax}
-                  onEdit={() => setFormModal({ mode: 'edit', subEvent: se })}
-                  onDelete={() => setDeletingSubEvent(se)}
+                  onEdit={
+                    subEventAccess.isEdit
+                      ? () => setFormModal({ mode: 'edit', subEvent: se })
+                      : undefined
+                  }
+                  onDelete={
+                    subEventAccess.isDelete
+                      ? () => setDeletingSubEvent(se)
+                      : undefined
+                  }
                 />
               );
             })}
@@ -161,7 +186,11 @@ export default function HostSubEventsScreen() {
             initialValues={
               formModal.mode === 'edit' ? formModal.subEvent : null
             }
+            eventId={
+              Number(activeTemplate.eventId ?? eventTemplateKey) || undefined
+            }
             venueFallback={activeTemplate.venue}
+            cityFallback={activeTemplate.city}
             embedded
             loading={isSaving}
             onCancel={() => setFormModal(null)}

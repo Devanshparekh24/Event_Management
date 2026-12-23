@@ -24,7 +24,12 @@ export const queryClient = new QueryClient({
 
 export const queryKeys = {
   roles: ['roles'] as const,
+  eventTypes: ['eventTypes'] as const,
+  subEvents: ['subEvents'] as const,
+  userEventRoleMappings: ['userEventRoleMappings'] as const,
+  userRights: ['userRights'] as const,
   eventTemplates: ['eventTemplates'] as const,
+  invitedEvents: ['invitedEvents'] as const,
   households: ['households'] as const,
   pickupTrips: ['pickupTrips'] as const,
   vehicles: ['vehicles'] as const,

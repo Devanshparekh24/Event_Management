@@ -58,7 +58,7 @@ export default function GuestConciergeScreen() {
     <ScreenShell
       badge="Guest Concierge"
       subtitle={activeTemplate.label}
-      title={activeTemplate.title}
+      title={activeTemplate.title || 'Guest Concierge'}
       showRoleSwitcher
     >
       <ChipSelector

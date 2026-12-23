@@ -1,22 +1,86 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { INITIAL_EVENT_TEMPLATES } from '@/data/event-templates';
 import { queryKeys } from '@/lib/query-client';
+import type { CreateEventsInputWithUser } from '@/services/api-types';
 import { utsavApi } from '@/services/utsav-api';
 import { useAppStore } from '@/store/use-app-store';
-import type { EventListItem } from '@/types/models';
+import type {
+  EventListItem,
+  EventTemplate,
+  EventTemplatesMap,
+} from '@/types/models';
+
+const EMPTY_EVENT_TEMPLATE: EventTemplate = {
+  type: 'WEDDING',
+  label: '',
+  title: '',
+  dates: '',
+  city: '',
+  venue: '',
+  subEvents: [],
+};
+
+const EMPTY_EVENT_TEMPLATES: EventTemplatesMap = {};
+
+export function useEventTypesQuery(enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.eventTypes,
+    queryFn: utsavApi.fetchEventTypes,
+    enabled,
+    retry: false,
+  });
+}
+
+export function useSubEventsQuery(enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.subEvents,
+    queryFn: utsavApi.fetchSubEvents,
+    enabled,
+    retry: false,
+  });
+}
 
 export function useEventTemplatesQuery() {
+  const userId = useAppStore((s) => s.userId);
   return useQuery({
-    queryKey: queryKeys.eventTemplates,
-    queryFn: utsavApi.fetchEventTemplates,
-    initialData: INITIAL_EVENT_TEMPLATES,
+    queryKey: [...queryKeys.eventTemplates, userId ?? 'anon'],
+    queryFn: () => utsavApi.fetchEventTemplates(userId),
+    retry: false,
+  });
+}
+
+export function useUserEventRoleMappingsQuery(enabled = true) {
+  const userId = useAppStore((s) => s.userId);
+  return useQuery({
+    queryKey: [...queryKeys.userEventRoleMappings, userId ?? 'anon'],
+    queryFn: () => utsavApi.fetchUserEventRoleMappings(userId),
+    enabled: enabled && Boolean(userId),
+    retry: false,
+  });
+}
+
+export function useUserRightsQuery(enabled = true) {
+  const userId = useAppStore((s) => s.userId);
+  return useQuery({
+    queryKey: [...queryKeys.userRights, userId ?? 'anon'],
+    queryFn: () => utsavApi.fetchUserRights(userId),
+    enabled: enabled && Boolean(userId),
+    retry: false,
+  });
+}
+
+export function useInvitedEventsQuery(enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.invitedEvents,
+    queryFn: utsavApi.fetchInvitedEvents,
+    enabled,
+    retry: false,
   });
 }
 
 export function useActiveEvent() {
   const qc = useQueryClient();
-  const { data: eventTemplates = INITIAL_EVENT_TEMPLATES } =
+  const { data: eventTemplates = EMPTY_EVENT_TEMPLATES } =
     useEventTemplatesQuery();
   const eventTemplateKey = useAppStore((s) => s.eventTemplateKey);
   const setEventTemplateKey = useAppStore((s) => s.setEventTemplateKey);
@@ -27,8 +91,10 @@ export function useActiveEvent() {
   const eventKeys = Object.keys(eventTemplates);
   const resolvedKey = eventTemplates[eventTemplateKey]
     ? eventTemplateKey
-    : eventKeys[0];
-  const activeTemplate = eventTemplates[resolvedKey];
+    : eventKeys[0] || '';
+  const activeTemplate =
+    (resolvedKey ? eventTemplates[resolvedKey] : undefined) ||
+    EMPTY_EVENT_TEMPLATE;
   const eventList: EventListItem[] = eventKeys.map((key) => ({
     key,
     ...eventTemplates[key],
@@ -64,69 +130,155 @@ export function useActiveEvent() {
 
 export function useCreateEventsMutation() {
   const qc = useQueryClient();
+  const userId = useAppStore((s) => s.userId);
 
   return useMutation({
-    mutationFn: utsavApi.createEvents,
+    mutationFn: (
+      input: Parameters<typeof utsavApi.createEvents>[0],
+    ) => {
+      if (
+        input &&
+        typeof input === 'object' &&
+        !Array.isArray(input) &&
+        'events' in input
+      ) {
+        const payload: CreateEventsInputWithUser = {
+          events: input.events,
+          userId: input.userId ?? userId,
+        };
+        return utsavApi.createEvents(payload);
+      }
+      return utsavApi.createEvents({
+        events: input,
+        userId,
+      });
+    },
     onSuccess: ({ eventTemplates, households }) => {
-      qc.setQueryData(queryKeys.eventTemplates, eventTemplates);
-      qc.setQueryData(queryKeys.households, households);
+      qc.setQueryData(
+        [...queryKeys.eventTemplates, userId ?? 'anon'],
+        eventTemplates,
+      );
+      qc.invalidateQueries({ queryKey: queryKeys.eventTemplates });
+      qc.invalidateQueries({ queryKey: queryKeys.subEvents });
+      qc.invalidateQueries({ queryKey: queryKeys.userEventRoleMappings });
+      qc.invalidateQueries({ queryKey: queryKeys.userRights });
+      if (Array.isArray(households)) {
+        qc.setQueryData(queryKeys.households, households);
+      }
     },
   });
 }
 
 export function useUpdateEventMutation() {
   const qc = useQueryClient();
+  const userId = useAppStore((s) => s.userId);
 
   return useMutation({
     mutationFn: utsavApi.updateEventTemplate,
     onSuccess: (updatedTemplates) => {
-      qc.setQueryData(queryKeys.eventTemplates, updatedTemplates);
+      qc.setQueryData(
+        [...queryKeys.eventTemplates, userId ?? 'anon'],
+        updatedTemplates,
+      );
+      qc.invalidateQueries({ queryKey: queryKeys.eventTemplates });
     },
   });
 }
 
 export function useDeleteEventMutation() {
   const qc = useQueryClient();
+  const userId = useAppStore((s) => s.userId);
+  const selectedEventId = useAppStore((s) => s.selectedEventId);
+  const eventTemplateKey = useAppStore((s) => s.eventTemplateKey);
+  const setActiveEventContext = useAppStore((s) => s.setActiveEventContext);
 
   return useMutation({
     mutationFn: utsavApi.deleteEvent,
-    onSuccess: ({ eventTemplates }) => {
-      qc.setQueryData(queryKeys.eventTemplates, eventTemplates);
+    onSuccess: ({ deletedKey, fallbackKey, eventTemplates }) => {
+      if (eventTemplates && typeof eventTemplates === 'object') {
+        qc.setQueryData(
+          [...queryKeys.eventTemplates, userId ?? 'anon'],
+          eventTemplates,
+        );
+      }
+      qc.invalidateQueries({ queryKey: queryKeys.eventTemplates });
+      qc.invalidateQueries({ queryKey: queryKeys.subEvents });
+      qc.invalidateQueries({ queryKey: queryKeys.userEventRoleMappings });
+      qc.invalidateQueries({ queryKey: queryKeys.userRights });
+      qc.invalidateQueries({ queryKey: queryKeys.invitedEvents });
+
+      if (
+        deletedKey &&
+        (selectedEventId === deletedKey || eventTemplateKey === deletedKey)
+      ) {
+        setActiveEventContext({
+          eventTemplateKey: fallbackKey || '',
+          eventId: fallbackKey || null,
+          role: fallbackKey ? 'HOST' : null,
+        });
+      }
     },
   });
 }
 
 export function useAddSubEventMutation() {
   const qc = useQueryClient();
+  const userId = useAppStore((s) => s.userId);
 
   return useMutation({
     mutationFn: utsavApi.addSubEvent,
     onSuccess: ({ eventTemplates, households }) => {
-      qc.setQueryData(queryKeys.eventTemplates, eventTemplates);
-      qc.setQueryData(queryKeys.households, households);
+      if (Object.keys(eventTemplates).length > 0) {
+        qc.setQueryData(
+          [...queryKeys.eventTemplates, userId ?? 'anon'],
+          eventTemplates,
+        );
+      }
+      qc.invalidateQueries({ queryKey: queryKeys.eventTemplates });
+      qc.invalidateQueries({ queryKey: queryKeys.subEvents });
+      if (Array.isArray(households) && households.length > 0) {
+        qc.setQueryData(queryKeys.households, households);
+      }
     },
   });
 }
 
 export function useUpdateSubEventMutation() {
   const qc = useQueryClient();
+  const userId = useAppStore((s) => s.userId);
 
   return useMutation({
     mutationFn: utsavApi.updateSubEvent,
     onSuccess: ({ eventTemplates }) => {
-      qc.setQueryData(queryKeys.eventTemplates, eventTemplates);
+      if (Object.keys(eventTemplates).length > 0) {
+        qc.setQueryData(
+          [...queryKeys.eventTemplates, userId ?? 'anon'],
+          eventTemplates,
+        );
+      }
+      qc.invalidateQueries({ queryKey: queryKeys.eventTemplates });
     },
   });
 }
 
 export function useDeleteSubEventMutation() {
   const qc = useQueryClient();
+  const userId = useAppStore((s) => s.userId);
 
   return useMutation({
     mutationFn: utsavApi.deleteSubEvent,
     onSuccess: ({ eventTemplates, households }) => {
-      qc.setQueryData(queryKeys.eventTemplates, eventTemplates);
-      qc.setQueryData(queryKeys.households, households);
+      if (Object.keys(eventTemplates).length > 0) {
+        qc.setQueryData(
+          [...queryKeys.eventTemplates, userId ?? 'anon'],
+          eventTemplates,
+        );
+      }
+      qc.invalidateQueries({ queryKey: queryKeys.eventTemplates });
+      qc.invalidateQueries({ queryKey: queryKeys.subEvents });
+      if (Array.isArray(households) && households.length > 0) {
+        qc.setQueryData(queryKeys.households, households);
+      }
     },
   });
 }

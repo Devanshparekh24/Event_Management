@@ -57,7 +57,7 @@ export function VehicleForm({
   );
   const [plateNo, setPlateNo] = useState(initialValues?.plateNo || '');
   const [seats, setSeats] = useState(
-    initialValues?.seats ? String(initialValues.seats) : '6',
+    initialValues?.seats ? String(initialValues.seats) : '',
   );
   const [fuelType, setFuelType] = useState<VehicleFuelType>(
     (initialValues?.fuelType as VehicleFuelType) || 'Diesel',
@@ -65,9 +65,9 @@ export function VehicleForm({
   const [acType, setAcType] = useState<VehicleAcType>(
     (initialValues?.acType as VehicleAcType) || 'Climate Control',
   );
-  const [color, setColor] = useState(initialValues?.color || 'Pearl White');
+  const [color, setColor] = useState(initialValues?.color || '');
   const [luggageCapacity, setLuggageCapacity] = useState(
-    initialValues?.luggageCapacity || '5 Bags',
+    initialValues?.luggageCapacity || '',
   );
   const [driverName, setDriverName] = useState(
     initialValues?.driverName || '',
@@ -76,7 +76,7 @@ export function VehicleForm({
     initialValues?.driverPhone || '',
   );
   const [ownerAgency, setOwnerAgency] = useState(
-    initialValues?.ownerAgency || 'Bikaner Fleet & Travels',
+    initialValues?.ownerAgency || '',
   );
   const [status, setStatus] = useState<VehicleStatus>(
     initialValues?.status || 'AVAILABLE',

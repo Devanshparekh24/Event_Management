@@ -1,20 +1,55 @@
+import DateTimePicker, {
+  type DateTimePickerEvent,
+} from '@react-native-community/datetimepicker';
+import { Calendar } from 'lucide-react-native';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { Platform, Pressable, Text, View } from 'react-native';
 
 import { FormActionFooter } from '@/components/common/FormActionFooter';
 import { AppInput } from '@/components/ui/AppInput';
-import { ChipSelector } from '@/components/ui/ChipSelector';
-import { FieldGroup } from '@/components/ui/FieldGroup';
+import { Badge } from '@/components/ui/Badge';
 import { SectionCard } from '@/components/ui/SectionCard';
-import { MEAL_OPTIONS } from '@/constants/categories';
+import { useThemeControl } from '@/context/theme-context';
 import { type SubEventInput, subEventSchema } from '@/schemas/event.schema';
 import { useAppStore } from '@/store/use-app-store';
-import type { MealOption, SubEvent } from '@/types/models';
+import type { SubEvent } from '@/types/models';
 import { validateWithZod } from '@/utils/validation';
+
+type DateFieldKey = 'eventDate' | 'fromDate' | 'toDate';
+
+function getTodayIsoDate(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function parseIsoOrToday(raw: string): Date {
+  const match = raw.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (match) {
+    const dt = new Date(
+      Number(match[1]),
+      Number(match[2]) - 1,
+      Number(match[3]),
+    );
+    if (!Number.isNaN(dt.getTime())) return dt;
+  }
+  return new Date();
+}
+
+function formatIsoDate(dt: Date): string {
+  const y = dt.getFullYear();
+  const m = String(dt.getMonth() + 1).padStart(2, '0');
+  const d = String(dt.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
 
 export interface SubEventFormProps {
   initialValues?: SubEvent | null;
+  eventId?: number;
   venueFallback?: string;
+  cityFallback?: string;
   submitLabel?: string;
   onSubmit: (data: SubEventInput) => void | Promise<void>;
   onCancel?: () => void;
@@ -24,53 +59,78 @@ export interface SubEventFormProps {
 
 export function SubEventForm({
   initialValues = null,
+  eventId,
   venueFallback = '',
+  cityFallback = '',
   submitLabel,
   onSubmit,
   onCancel,
   embedded = false,
   loading = false,
 }: SubEventFormProps) {
+  const { isDark } = useThemeControl();
   const showToast = useAppStore((s) => s.showToast);
+  const currentUserCity = useAppStore((s) => s.currentUser.city);
   const isEditing = Boolean(initialValues);
-  const [title, setTitle] = useState(
-    initialValues?.name ?? 'Royal Sufi Sundowner & After-Party',
+  const defaultDate = initialValues?.date || getTodayIsoDate();
+
+  const [venuePlace, setVenuePlace] = useState(
+    initialValues?.venueArea || initialValues?.name || venueFallback,
   );
-  const [date, setDate] = useState(initialValues?.date ?? '28 Jan');
-  const [time, setTime] = useState(initialValues?.time ?? '04:30 PM');
-  const [venueArea, setVenueArea] = useState(
-    initialValues?.venueArea ?? (venueFallback || 'Darbar Courtyard Lawn'),
+  const [city, setCity] = useState(
+    initialValues?.city || cityFallback || currentUserCity || '',
   );
-  const [dress, setDress] = useState(
-    initialValues?.dress ?? 'Royal Pastel & Bandhgala',
+  const [eventDate, setEventDate] = useState(defaultDate);
+  const [fromDate, setFromDate] = useState(
+    initialValues?.fromDate || defaultDate,
   );
-  const [expectedPax, setExpectedPax] = useState(
-    initialValues?.expectedPax !== undefined &&
-      initialValues?.expectedPax !== null
-      ? String(initialValues.expectedPax)
-      : '',
-  );
-  const [selectedMeals, setSelectedMeals] = useState<MealOption[]>(
-    initialValues?.meals?.length ? initialValues.meals : ['Lunch', 'Dinner'],
-  );
+  const [toDate, setToDate] = useState(initialValues?.toDate || defaultDate);
+  const [activePicker, setActivePicker] = useState<DateFieldKey | null>(null);
   const [errors, setErrors] = useState<Record<string, string | undefined>>({});
 
-  const toggleMeal = (meal: MealOption) => {
-    setErrors((e) => ({ ...e, meals: undefined }));
-    setSelectedMeals((prev) =>
-      prev.includes(meal) ? prev.filter((m) => m !== meal) : [...prev, meal],
-    );
+  const resolvedEventId =
+    eventId ??
+    (initialValues?.eventId ? Number(initialValues.eventId) || undefined : undefined);
+
+  const handleEventDateChange = (nextDate: string) => {
+    setErrors((e) => ({ ...e, eventDate: undefined }));
+    setEventDate((prev) => {
+      if (fromDate === prev) setFromDate(nextDate);
+      if (toDate === prev) setToDate(nextDate);
+      return nextDate;
+    });
+  };
+
+  const handlePickerChange = (
+    event: DateTimePickerEvent,
+    selectedDate?: Date,
+  ) => {
+    const target = activePicker;
+    if (Platform.OS === 'android') {
+      setActivePicker(null);
+    }
+    if (event.type === 'set' && selectedDate && target) {
+      const formatted = formatIsoDate(selectedDate);
+      if (target === 'eventDate') {
+        handleEventDateChange(formatted);
+      } else if (target === 'fromDate') {
+        setErrors((e) => ({ ...e, fromDate: undefined }));
+        setFromDate(formatted);
+      } else {
+        setErrors((e) => ({ ...e, toDate: undefined }));
+        setToDate(formatted);
+      }
+    }
   };
 
   const handleSave = () => {
     const result = validateWithZod(subEventSchema, {
-      name: title,
-      date,
-      time,
-      venueArea,
-      dress,
-      expectedPax,
-      meals: selectedMeals,
+      eventId: resolvedEventId,
+      venuePlace,
+      city,
+      eventDate,
+      fromDate,
+      toDate,
     });
 
     if (!result.success) {
@@ -86,91 +146,145 @@ export function SubEventForm({
   const formBody = (
     <View className="gap-3">
       {!embedded ? (
-        <Text className="text-sm font-extrabold text-navy-900 dark:text-white">
-          {isEditing ? 'Edit Sub-Event Blueprint' : 'Add Sub-Event Blueprint'}
-        </Text>
+        <View className="flex-row items-center justify-between gap-2">
+          <Text className="text-sm font-extrabold text-navy-900 dark:text-white">
+            {isEditing ? 'Edit Sub-Event Details' : 'Add Sub-Event Details'}
+          </Text>
+          {resolvedEventId ? (
+            <Badge label={`Event #${resolvedEventId}`} tone="navy" />
+          ) : null}
+        </View>
+      ) : resolvedEventId ? (
+        <View className="flex-row items-center justify-between">
+          <Text className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
+            Target Event Reference
+          </Text>
+          <Badge label={`EVENT_ID #${resolvedEventId}`} tone="navy" />
+        </View>
       ) : null}
 
       <AppInput
-        label="Sub-Event Name"
+        label="Venue Place"
         required
-        value={title}
+        value={venuePlace}
         onChangeText={(val) => {
-          setErrors((e) => ({ ...e, name: undefined }));
-          setTitle(val);
+          setErrors((e) => ({ ...e, venuePlace: undefined }));
+          setVenuePlace(val);
         }}
-        placeholder="Sub-Event Name"
-        error={errors.name}
+        placeholder="e.g., Darbar Courtyard Lawn"
+        error={errors.venuePlace}
       />
-      <View className="flex-row gap-2">
-        <AppInput
-          label="Date"
-          value={date}
-          onChangeText={(val) => {
-            setErrors((e) => ({ ...e, date: undefined }));
-            setDate(val);
-          }}
-          placeholder="28 Jan"
-          error={errors.date}
-          className="flex-1"
-        />
-        <AppInput
-          label="Time"
-          value={time}
-          onChangeText={(val) => {
-            setErrors((e) => ({ ...e, time: undefined }));
-            setTime(val);
-          }}
-          placeholder="04:30 PM"
-          error={errors.time}
-          className="flex-1"
-        />
-      </View>
+
       <AppInput
-        label="Venue Area"
-        value={venueArea}
+        label="City"
+        required
+        value={city}
         onChangeText={(val) => {
-          setErrors((e) => ({ ...e, venueArea: undefined }));
-          setVenueArea(val);
+          setErrors((e) => ({ ...e, city: undefined }));
+          setCity(val);
         }}
-        placeholder="Venue Area"
-        error={errors.venueArea}
+        placeholder="e.g., Jaipur"
+        error={errors.city}
       />
+
+      <AppInput
+        label="Event Date"
+        required
+        value={eventDate}
+        onChangeText={handleEventDateChange}
+        placeholder="2026-12-23"
+        keyboardType="numbers-and-punctuation"
+        maxLength={10}
+        rightIcon={
+          Platform.OS !== 'web' ? (
+            <Pressable
+              onPress={() =>
+                setActivePicker((prev) =>
+                  prev === 'eventDate' ? null : 'eventDate',
+                )
+              }
+              hitSlop={8}
+            >
+              <Calendar color={isDark ? '#FBBF24' : '#1B365D'} size={15} />
+            </Pressable>
+          ) : undefined
+        }
+        error={errors.eventDate}
+      />
+
       <View className="flex-row gap-2">
         <AppInput
-          label="Dress Code"
-          value={dress}
+          label="From Date"
+          required
+          value={fromDate}
           onChangeText={(val) => {
-            setErrors((e) => ({ ...e, dress: undefined }));
-            setDress(val);
+            setErrors((e) => ({ ...e, fromDate: undefined }));
+            setFromDate(val);
           }}
-          placeholder="Dress Code"
-          error={errors.dress}
+          placeholder="2026-12-23"
+          keyboardType="numbers-and-punctuation"
+          maxLength={10}
+          rightIcon={
+            Platform.OS !== 'web' ? (
+              <Pressable
+                onPress={() =>
+                  setActivePicker((prev) =>
+                    prev === 'fromDate' ? null : 'fromDate',
+                  )
+                }
+                hitSlop={8}
+              >
+                <Calendar color={isDark ? '#FBBF24' : '#1B365D'} size={15} />
+              </Pressable>
+            ) : undefined
+          }
+          error={errors.fromDate}
           className="flex-1"
         />
         <AppInput
-          label="Expected Pax"
-          value={expectedPax}
+          label="To Date"
+          required
+          value={toDate}
           onChangeText={(val) => {
-            setErrors((e) => ({ ...e, expectedPax: undefined }));
-            setExpectedPax(val.replace(/[^\d]/g, ''));
+            setErrors((e) => ({ ...e, toDate: undefined }));
+            setToDate(val);
           }}
-          placeholder="Auto (RSVP)"
-          keyboardType="number-pad"
-          error={errors.expectedPax}
-          className="w-28"
+          placeholder="2026-12-23"
+          keyboardType="numbers-and-punctuation"
+          maxLength={10}
+          rightIcon={
+            Platform.OS !== 'web' ? (
+              <Pressable
+                onPress={() =>
+                  setActivePicker((prev) =>
+                    prev === 'toDate' ? null : 'toDate',
+                  )
+                }
+                hitSlop={8}
+              >
+                <Calendar color={isDark ? '#FBBF24' : '#1B365D'} size={15} />
+              </Pressable>
+            ) : undefined
+          }
+          error={errors.toDate}
+          className="flex-1"
         />
       </View>
 
-      <FieldGroup label="Meal Sessions" error={errors.meals}>
-        <ChipSelector
-          items={MEAL_OPTIONS}
-          selectedValue={selectedMeals}
-          onSelect={toggleMeal}
-          accentTone="amber"
-          wrap
+      {activePicker && Platform.OS !== 'web' ? (
+        <DateTimePicker
+          value={parseIsoOrToday(
+            activePicker === 'eventDate'
+              ? eventDate
+              : activePicker === 'fromDate'
+                ? fromDate
+                : toDate,
+          )}
+          mode="date"
+          display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+          onChange={handlePickerChange}
         />
-      </FieldGroup>
+      ) : null}
 
       <FormActionFooter
         submitLabel={

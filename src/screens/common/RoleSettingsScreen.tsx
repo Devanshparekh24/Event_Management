@@ -1,14 +1,7 @@
-import { type Href, router } from 'expo-router';
-import {
-  Briefcase,
-  LayoutGrid,
-  LogIn,
-  ShieldCheck,
-  Smartphone,
-  UserCheck,
-} from 'lucide-react-native';
+import { router } from 'expo-router';
+import { LogIn, LogOut } from 'lucide-react-native';
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import {
   AppButton,
@@ -22,53 +15,19 @@ import {
   ThemeToggle,
 } from '@/components/common';
 import { useThemeControl } from '@/context/theme-context';
+import { useLogout } from '@/hooks/queries/use-auth-queries';
 import {
   useActiveEvent,
   useDeleteEventMutation,
 } from '@/hooks/queries/use-event-queries';
 import { useActiveHousehold } from '@/hooks/queries/use-guest-queries';
 import { useVendorsQuery } from '@/hooks/queries/use-vendor-queries';
+import { useScreenAccess } from '@/hooks/use-screen-access';
+import { EVENT_MASTER_ROUTE } from '@/screens/auth/auth-shared';
 import VendorProfileScreen from '@/screens/vendor/VendorProfileScreen';
+import { handleError } from '@/services/utsav-api';
 import { useAppStore } from '@/store/use-app-store';
 import type { RoleKind } from '@/types/models';
-
-const ROLE_LINKS: {
-  key: RoleKind | 'LOGIN' | 'REGISTER';
-  label: string;
-  route: Href;
-  Icon: typeof ShieldCheck;
-}[] = [
-  {
-    key: 'HOST',
-    label: 'Host Center',
-    route: '/(host)',
-    Icon: ShieldCheck,
-  },
-  {
-    key: 'GUEST',
-    label: 'Guest Portal',
-    route: '/(guest)',
-    Icon: UserCheck,
-  },
-  {
-    key: 'VENDOR',
-    label: 'Vendor Hub',
-    route: '/(vendor)',
-    Icon: Briefcase,
-  },
-  {
-    key: 'LOGIN',
-    label: 'Sign In',
-    route: '/(auth)/login',
-    Icon: LogIn,
-  },
-  {
-    key: 'REGISTER',
-    label: 'Register / OTP',
-    route: '/(auth)/register',
-    Icon: Smartphone,
-  },
-];
 
 export interface RoleSettingsScreenProps {
   role?: RoleKind;
@@ -85,6 +44,11 @@ export default function RoleSettingsScreen({
   const { data: vendors = [] } = useVendorsQuery();
 
   const currentUser = useAppStore((s) => s.currentUser);
+  const isAuthenticated = useAppStore((s) => s.isAuthenticated);
+  const activeEventRole = useAppStore((s) => s.activeEventRole);
+  const selectedEventId = useAppStore((s) => s.selectedEventId);
+  const eventAccess = useScreenAccess('EVENT_MASTER');
+  const handleLogout = useLogout();
   const roomsPublished = useAppStore((s) => s.roomsPublished);
   const toggleRoomsPublished = useAppStore((s) => s.toggleRoomsPublished);
   const catererBuffer10 = useAppStore((s) => s.catererBuffer10);
@@ -144,10 +108,13 @@ export default function RoleSettingsScreen({
       ) : (
         <>
           <HeroBannerCard
-            badge={currentUser.verified ? 'Verified Account' : 'Guest Session'}
+            badge={isAuthenticated ? 'Verified Account' : 'Session'}
             rightBadge={role}
             title={currentUser.name}
-            subtitle={`${currentUser.phone} • ${currentUser.city}`}
+            subtitle={
+              [currentUser.phone, currentUser.city].filter(Boolean).join(' • ') ||
+              'Not signed in'
+            }
             footer={`Active Event: ${activeTemplate.title}`}
           />
 
@@ -189,19 +156,26 @@ export default function RoleSettingsScreen({
                   onSelect={switchTemplate}
                   wrap
                 />
-                {eventList.length > 1 ? (
+                {eventAccess.isDelete && eventTemplateKey ? (
                   <AppButton
-                    label={`Remove "${activeTemplate.title}"`}
+                    label={`Delete "${activeTemplate.title}"`}
                     variant="danger"
                     size="sm"
                     loading={deleteEventMutation.isPending}
                     onPress={async () => {
                       const title = activeTemplate.title;
-                      const res =
-                        await deleteEventMutation.mutateAsync(eventTemplateKey);
-                      if (res.deletedKey && res.fallbackKey) {
-                        switchTemplate(res.fallbackKey, { silent: true });
-                        showToast(`Removed event "${title}".`, 'amber');
+                      try {
+                        const res = await deleteEventMutation.mutateAsync(
+                          selectedEventId || eventTemplateKey,
+                        );
+                        if (res.fallbackKey) {
+                          switchTemplate(res.fallbackKey, { silent: true });
+                        } else {
+                          router.replace(EVENT_MASTER_ROUTE);
+                        }
+                        showToast(`Deleted event "${title}".`, 'amber');
+                      } catch (err) {
+                        handleError(err, { context: 'DeleteEvent' });
                       }
                     }}
                   />
@@ -293,59 +267,48 @@ export default function RoleSettingsScreen({
           ) : null}
 
           <SectionCard className="gap-2.5">
-            <View className="flex-row items-center justify-between">
-              <Text className="text-xs font-extrabold text-navy-900 dark:text-white">
-                Switch Role Perspective
-              </Text>
-              <Pressable
-                onPress={() => router.replace('/')}
-                className="flex-row items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800"
-              >
-                <LayoutGrid size={11} color={isDark ? '#FBBF24' : '#1B365D'} />
-                <Text className="text-[10px] font-bold text-navy-900 dark:text-amber-300">
-                  Role Launcher
-                </Text>
-              </Pressable>
-            </View>
-            <View className="flex-row flex-wrap gap-2">
-              {ROLE_LINKS.map((item) => {
-                const active = item.key === role;
-                const RoleIcon = item.Icon;
-                return (
-                  <Pressable
-                    key={item.key}
-                    onPress={() => router.replace(item.route)}
-                    className={`flex-1 min-w-[45%] p-2.5 rounded-xl border flex-row items-center gap-2 ${
-                      active
-                        ? 'bg-navy-900 dark:bg-amber-500 border-navy-900 dark:border-amber-500'
-                        : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700'
-                    }`}
-                  >
-                    <RoleIcon
-                      size={15}
-                      color={
-                        active
-                          ? isDark
-                            ? '#0F213E'
-                            : '#FBBF24'
-                          : isDark
-                            ? '#94A3B8'
-                            : '#475569'
-                      }
-                    />
-                    <Text
-                      className={`text-xs font-bold ${
-                        active
-                          ? 'text-white dark:text-navy-950'
-                          : 'text-slate-700 dark:text-slate-200'
-                      }`}
-                    >
-                      {item.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
+            <Text className="text-xs font-extrabold text-navy-900 dark:text-white">
+              Event Workspace & Access
+            </Text>
+            <InfoRow
+              label="Selected Event"
+              value={activeTemplate.title || (selectedEventId ? `#${selectedEventId}` : 'None')}
+              tone="default"
+            />
+            <InfoRow
+              label="Active Event Role"
+              value={activeEventRole || 'EVENT_MASTER'}
+              tone="emerald"
+            />
+            <AppButton
+              label="Open All Events (Event Master)"
+              variant="primary"
+              onPress={() => router.replace(EVENT_MASTER_ROUTE)}
+            />
+          </SectionCard>
+
+          <SectionCard className="gap-2.5">
+            <Text className="text-xs font-extrabold text-navy-900 dark:text-white">
+              Account Session
+            </Text>
+            {isAuthenticated ? (
+              <AppButton
+                label="Sign Out"
+                variant="danger"
+                leftIcon={<LogOut color="#FFFFFF" size={15} />}
+                onPress={() => {
+                  handleLogout();
+                  router.replace('/(auth)/login');
+                }}
+              />
+            ) : (
+              <AppButton
+                label="Sign In to Your Account"
+                variant="primary"
+                leftIcon={<LogIn color="#FFFFFF" size={15} />}
+                onPress={() => router.push('/(auth)/login')}
+              />
+            )}
           </SectionCard>
         </>
       )}

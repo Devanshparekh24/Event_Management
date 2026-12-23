@@ -1,17 +1,32 @@
 import '@/global.css';
 
 import { QueryClientProvider } from '@tanstack/react-query';
-import { Stack } from 'expo-router';
+import * as Sentry from '@sentry/react-native';
+import { Stack, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
 import { View } from 'react-native';
 import { PaperProvider } from 'react-native-paper';
 
 import { ToastBanner } from '@/components/ui/ToastBanner';
 import { AppThemeProvider, useThemeControl } from '@/context/theme-context';
 import { queryClient } from '@/lib/query-client';
+import { initSentry } from '@/lib/sentry';
+import {
+  initGlobalErrorHandling,
+  setCurrentScreenName,
+} from '@/utils/error-handler';
+
+initSentry();
+initGlobalErrorHandling();
 
 function RootNavigator() {
   const { isDark, paperTheme } = useThemeControl();
+  const pathname = usePathname();
+
+  useEffect(() => {
+    setCurrentScreenName(pathname);
+  }, [pathname]);
 
   return (
     <PaperProvider theme={paperTheme}>
@@ -20,6 +35,7 @@ function RootNavigator() {
         <Stack screenOptions={{ headerShown: false }}>
           <Stack.Screen name="index" />
           <Stack.Screen name="(auth)" />
+          <Stack.Screen name="(events)" />
           <Stack.Screen name="(host)" />
           <Stack.Screen name="(guest)" />
           <Stack.Screen name="(vendor)" />
@@ -62,7 +78,7 @@ function RootNavigator() {
   );
 }
 
-export default function RootLayout() {
+function RootLayout() {
   return (
     <QueryClientProvider client={queryClient}>
       <AppThemeProvider>
@@ -71,3 +87,5 @@ export default function RootLayout() {
     </QueryClientProvider>
   );
 }
+
+export default __DEV__ ? RootLayout : Sentry.wrap(RootLayout);
