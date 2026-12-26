@@ -307,6 +307,13 @@ export const eventAccessApi: Pick<
             'routeName',
           );
 
+          const iconName = pickString(
+            row,
+            'ICON_NAME',
+            'icon_name',
+            'iconName',
+          );
+
           return {
             screenId,
             screenName:
@@ -315,6 +322,7 @@ export const eventAccessApi: Pick<
             screenCode: screenCode.toUpperCase(),
             parentScreenId,
             routeName: routeName || null,
+            iconName: iconName || null,
             isActive: toBooleanFlag(
               pick(row, 'IS_ACTIVE', 'is_active', 'isActive'),
               true,

@@ -22,7 +22,6 @@ import {
 } from '@/hooks/queries/use-event-queries';
 import { useActiveHousehold } from '@/hooks/queries/use-guest-queries';
 import { useVendorsQuery } from '@/hooks/queries/use-vendor-queries';
-import { useScreenAccess } from '@/hooks/use-screen-access';
 import { EVENT_MASTER_ROUTE } from '@/screens/auth/auth-shared';
 import VendorProfileScreen from '@/screens/vendor/VendorProfileScreen';
 import { handleError } from '@/services/utsav-api';
@@ -47,7 +46,8 @@ export default function RoleSettingsScreen({
   const isAuthenticated = useAppStore((s) => s.isAuthenticated);
   const activeEventRole = useAppStore((s) => s.activeEventRole);
   const selectedEventId = useAppStore((s) => s.selectedEventId);
-  const eventAccess = useScreenAccess('EVENT_MASTER');
+  const eventAccess = useAppStore((s) => s.activeEventRights.EVENT_MASTER);
+  const canDeleteEvent = eventAccess ? eventAccess.isDelete : true;
   const handleLogout = useLogout();
   const roomsPublished = useAppStore((s) => s.roomsPublished);
   const toggleRoomsPublished = useAppStore((s) => s.toggleRoomsPublished);
@@ -156,7 +156,7 @@ export default function RoleSettingsScreen({
                   onSelect={switchTemplate}
                   wrap
                 />
-                {eventAccess.isDelete && eventTemplateKey ? (
+                {canDeleteEvent && eventTemplateKey ? (
                   <AppButton
                     label={`Delete "${activeTemplate.title}"`}
                     variant="danger"

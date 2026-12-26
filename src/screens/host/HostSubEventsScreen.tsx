@@ -18,7 +18,6 @@ import {
   useUpdateSubEventMutation,
 } from '@/hooks/queries/use-event-queries';
 import { useHouseholdsQuery } from '@/hooks/queries/use-guest-queries';
-import { useScreenAccess } from '@/hooks/use-screen-access';
 import type { SubEventInput } from '@/schemas/event.schema';
 import { handleError } from '@/services/utsav-api';
 import { useAppStore } from '@/store/use-app-store';
@@ -31,7 +30,11 @@ export default function HostSubEventsScreen() {
   const addSubEventMutation = useAddSubEventMutation();
   const updateSubEventMutation = useUpdateSubEventMutation();
   const deleteSubEventMutation = useDeleteSubEventMutation();
-  const subEventAccess = useScreenAccess('SUB_EVENTS');
+  const subEventAccess = useAppStore((s) => s.activeEventRights.SUB_EVENTS) ?? {
+    isAdd: true,
+    isEdit: true,
+    isDelete: true,
+  };
   const setCatererDate = useAppStore((s) => s.setCatererDate);
   const showToast = useAppStore((s) => s.showToast);
 

@@ -1,4 +1,5 @@
 import { type Href, router } from "expo-router";
+import * as LucideIcons from "lucide-react-native";
 import {
   BedDouble,
   Briefcase,
@@ -11,6 +12,36 @@ import {
   Users,
   Utensils,
 } from "lucide-react-native";
+
+const ICON_LOOKUP = new Map<string, LucideIcon>();
+Object.entries(LucideIcons).forEach(([key, value]) => {
+  if (
+    key.endsWith("Icon") ||
+    key.startsWith("Lucide") ||
+    (typeof value !== "function" &&
+      (typeof value !== "object" || value === null))
+  ) {
+    return;
+  }
+  ICON_LOOKUP.set(key.toLowerCase(), value as LucideIcon);
+});
+
+function resolveScreenIcon(iconName?: string | null): LucideIcon | null {
+  if (!iconName) return null;
+  const trimmed = iconName.trim();
+  if (!trimmed) return null;
+
+  const direct = (LucideIcons as Record<string, unknown>)[trimmed];
+  if (
+    typeof direct === "function" ||
+    (typeof direct === "object" && direct !== null)
+  ) {
+    return direct as LucideIcon;
+  }
+
+  const normalized = trimmed.replace(/[^a-z0-9]/gi, "").toLowerCase();
+  return ICON_LOOKUP.get(normalized) ?? null;
+}
 import { useMemo } from "react";
 import { View } from "react-native";
 
@@ -34,7 +65,6 @@ import {
   useRoomsQuery,
 } from "@/hooks/queries/use-operations-queries";
 import { useVendorsQuery } from "@/hooks/queries/use-vendor-queries";
-import { useScreenAccess } from "@/hooks/use-screen-access";
 import { useAppStore } from "@/store/use-app-store";
 import type { ScreenAccessRights, ScreenMasterItem } from "@/types/models";
 import { getDashboardMetrics } from "@/utils/metrics";
@@ -64,13 +94,9 @@ function RightsBasedDashboardScreen() {
   const mobile = useAppStore((s) => s.mobile);
   const roomsPublished = useAppStore((s) => s.roomsPublished);
   const activeEventRoleId = useAppStore((s) => s.activeEventRoleId);
-
-  const dashboardAccess = useScreenAccess("HOST_DASHBOARD");
-  const subEventsAccess = useScreenAccess("SUB_EVENTS");
-  const guestsAccess = useScreenAccess("GUESTS");
-  const operationsAccess = useScreenAccess("OPERATIONS");
-  const catererAccess = useScreenAccess("CATERER");
-  const vendorsAccess = useScreenAccess("VENDORS");
+  const activeEventRole = useAppStore((s) => s.activeEventRole);
+  const currentUserRole = useAppStore((s) => s.currentUser.role);
+  const resolvedRole = activeEventRole ?? currentUserRole ?? "HOST";
 
   const {
     data: screens = [],
@@ -170,6 +196,7 @@ function RightsBasedDashboardScreen() {
       vendors.length,
     ],
   );
+  
 
   // Build effective permission map from EVE_USER_EVENT_SCREEN_MAPPING (preferred) or ROLE_SCREEN_ACCESS x EVE_SCREEN_MASTER
   const { rightsByCode, rootNodes, hasDbAccessConfig } = useMemo(() => {
@@ -210,6 +237,7 @@ function RightsBasedDashboardScreen() {
         screenName: screen.screenName,
         parentScreenId: screen.parentScreenId,
         routeName: screen.routeName,
+        iconName: screen.iconName,
         isView: screenAccess.isView,
         isAdd: screenAccess.isAdd,
         isEdit: screenAccess.isEdit,
@@ -247,16 +275,13 @@ function RightsBasedDashboardScreen() {
     };
   }, [roleScreenAccess, screens, userEventScreenMappings, visualMetaByCode]);
 
-  const canViewScreen = (code: string, fallback: boolean) => {
+  const canViewScreen = (code: string) => {
     if (hasDbAccessConfig) return Boolean(rightsByCode[code]?.isView);
-    return fallback;
+    return true;
   };
 
-  const canViewGuests = canViewScreen("GUESTS", guestsAccess.isView);
-  const canViewOperations = canViewScreen(
-    "OPERATIONS",
-    operationsAccess.isView,
-  );
+  const canViewGuests = canViewScreen("GUESTS");
+  const canViewOperations = canViewScreen("OPERATIONS");
 
   const toMenuItem = (node: ResolvedScreenNode) => {
     if (!node.route) return null;
@@ -276,7 +301,7 @@ function RightsBasedDashboardScreen() {
       subtitle: meta?.subtitle || permissionSummary || "View Access",
       badge: meta?.badge,
       badgeTone: meta?.badgeTone ?? ("navy" as const),
-      Icon: meta?.Icon ?? LayoutGrid,
+      Icon: resolveScreenIcon(node.screen.iconName) ?? LayoutGrid,
       iconColor: meta?.iconColor ?? "#1B365D",
       iconBgClass: meta?.iconBgClass ?? "bg-navy-50 dark:bg-navy-900/60",
     };
@@ -284,35 +309,35 @@ function RightsBasedDashboardScreen() {
 
   // Fallback menu items when /screens or /role-screen-access is empty
   const fallbackMenuItems = [
-    canViewScreen("SUB_EVENTS", subEventsAccess.isView)
+    canViewScreen("SUB_EVENTS")
       ? {
           key: "/event/sub-events",
           title: "Sub-Events",
           ...visualMetaByCode.SUB_EVENTS,
         }
       : null,
-    canViewScreen("GUESTS", guestsAccess.isView)
+    canViewScreen("GUESTS")
       ? {
           key: "/event/guests",
           title: "Guests & Groups",
           ...visualMetaByCode.GUESTS,
         }
       : null,
-    canViewScreen("OPERATIONS", operationsAccess.isView)
+    canViewScreen("OPERATIONS")
       ? {
           key: "/event/operations",
           title: "Pickup & Rooms",
           ...visualMetaByCode.OPERATIONS,
         }
       : null,
-    canViewScreen("CATERER", catererAccess.isView)
+    canViewScreen("CATERER")
       ? {
           key: "/event/caterer",
           title: "Caterer Plates",
           ...visualMetaByCode.CATERER,
         }
       : null,
-    canViewScreen("VENDORS", vendorsAccess.isView)
+    canViewScreen("VENDORS")
       ? {
           key: "/event/vendors",
           title: "Vendors",
@@ -357,7 +382,7 @@ function RightsBasedDashboardScreen() {
 
   return (
     <ScreenShell
-      badge={`${dashboardAccess.role} • ${activeTemplate.label || "Event"}`}
+      badge={`${resolvedRole} • ${activeTemplate.label || "Event"}`}
       subtitle={activeTemplate.dates}
       title={activeTemplate.title}
       refreshing={
@@ -443,7 +468,7 @@ function RightsBasedDashboardScreen() {
         </View>
       ) : fallbackMenuItems.length > 0 ? (
         <HomeMenuGrid
-          title="Manage Event Modules"
+          title="Manage Event Moduless"
           onSelect={(route) => router.push(route as Href)}
           items={fallbackMenuItems}
         />

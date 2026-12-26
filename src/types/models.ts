@@ -260,6 +260,7 @@ export interface ScreenMasterItem {
   screenCode: AppScreenCode;
   parentScreenId: number | null;
   routeName: string | null;
+  iconName?: string | null;
   isActive: boolean;
 }
 
@@ -295,6 +296,7 @@ export interface ScreenAccessRights {
   screenName?: string;
   parentScreenId?: number | null;
   routeName?: string | null;
+  iconName?: string | null;
   isView: boolean;
   isAdd: boolean;
   isEdit: boolean;
