@@ -1,8 +1,4 @@
-export type EventTypeKey =
-  | 'WEDDING'
-  | 'ANNIVERSARY'
-  | 'BIRTHDAY'
-  | 'HOUSEWARMING';
+export type EventTypeKey = string;
 
 export type MealOption =
   | 'Breakfast'
@@ -236,15 +232,12 @@ export interface UserEventRoleMappingItem {
   isActive: boolean;
 }
 
-export interface UserRightsItem {
-  rightsId?: string | number;
+export interface UserEventMappingItem {
+  userEventId?: string | number;
   userId: string | number;
   eventId: string | number;
-  isView: boolean;
-  isAdd: boolean;
-  isEdit: boolean;
-  isDelete: boolean;
-  isSpecial: boolean;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export type AppScreenCode =
@@ -261,8 +254,47 @@ export type AppScreenCode =
   | 'VENDOR_PORTAL'
   | string;
 
+export interface ScreenMasterItem {
+  screenId: number;
+  screenName: string;
+  screenCode: AppScreenCode;
+  parentScreenId: number | null;
+  routeName: string | null;
+  isActive: boolean;
+}
+
+export interface RoleScreenAccessItem {
+  id?: number;
+  roleId: number;
+  screenId: number;
+  isView: boolean;
+  isAdd: boolean;
+  isEdit: boolean;
+  isDelete: boolean;
+  isSpecial: boolean;
+  isActive: boolean;
+}
+
+export interface UserEventScreenMappingItem {
+  userEventScreenId?: string | number;
+  userId: string | number;
+  eventId: string | number;
+  screenId: number | null;
+  isView: boolean;
+  isAdd: boolean;
+  isEdit: boolean;
+  isDelete: boolean;
+  isSpecial: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
 export interface ScreenAccessRights {
+  screenId?: number;
   screenCode?: AppScreenCode;
+  screenName?: string;
+  parentScreenId?: number | null;
+  routeName?: string | null;
   isView: boolean;
   isAdd: boolean;
   isEdit: boolean;

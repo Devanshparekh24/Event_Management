@@ -13,37 +13,15 @@ import { useThemeControl } from '@/context/theme-context';
 import { type SubEventInput, subEventSchema } from '@/schemas/event.schema';
 import { useAppStore } from '@/store/use-app-store';
 import type { SubEvent } from '@/types/models';
+import {
+  formatIsoDate,
+  getTodayIsoDate,
+  isToDateOnOrAfterFromDate,
+  parseIsoOrToday,
+} from '@/utils/date';
 import { validateWithZod } from '@/utils/validation';
 
 type DateFieldKey = 'eventDate' | 'fromDate' | 'toDate';
-
-function getTodayIsoDate(): string {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const d = String(now.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
-
-function parseIsoOrToday(raw: string): Date {
-  const match = raw.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if (match) {
-    const dt = new Date(
-      Number(match[1]),
-      Number(match[2]) - 1,
-      Number(match[3]),
-    );
-    if (!Number.isNaN(dt.getTime())) return dt;
-  }
-  return new Date();
-}
-
-function formatIsoDate(dt: Date): string {
-  const y = dt.getFullYear();
-  const m = String(dt.getMonth() + 1).padStart(2, '0');
-  const d = String(dt.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
 
 export interface SubEventFormProps {
   initialValues?: SubEvent | null;
@@ -90,7 +68,9 @@ export function SubEventForm({
 
   const resolvedEventId =
     eventId ??
-    (initialValues?.eventId ? Number(initialValues.eventId) || undefined : undefined);
+    (initialValues?.eventId
+      ? Number(initialValues.eventId) || undefined
+      : undefined);
 
   const handleEventDateChange = (nextDate: string) => {
     setErrors((e) => ({ ...e, eventDate: undefined }));
@@ -114,8 +94,11 @@ export function SubEventForm({
       if (target === 'eventDate') {
         handleEventDateChange(formatted);
       } else if (target === 'fromDate') {
-        setErrors((e) => ({ ...e, fromDate: undefined }));
+        setErrors((e) => ({ ...e, fromDate: undefined, toDate: undefined }));
         setFromDate(formatted);
+        if (!isToDateOnOrAfterFromDate(formatted, toDate)) {
+          setToDate(formatted);
+        }
       } else {
         setErrors((e) => ({ ...e, toDate: undefined }));
         setToDate(formatted);
@@ -281,6 +264,9 @@ export function SubEventForm({
                 : toDate,
           )}
           mode="date"
+          minimumDate={
+            activePicker === 'toDate' ? parseIsoOrToday(fromDate) : undefined
+          }
           display={Platform.OS === 'ios' ? 'spinner' : 'default'}
           onChange={handlePickerChange}
         />

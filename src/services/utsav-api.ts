@@ -1,5 +1,5 @@
-import type { UtsavApiService } from '@/services/api-types';
-import { httpUtsavApi } from '@/services/http-utsav-api';
+import type { UtsavApiService } from "@/services/api-types";
+import { httpUtsavApi } from "@/services/http-utsav-api";
 
 export {
   API_BASE_URL,
@@ -9,14 +9,12 @@ export {
   getApiErrorMessage,
   getAuthToken,
   setAuthToken,
-} from '@/services/api-client';
+} from "@/services/api-client";
 export type {
   AddSubEventResponse,
-  AddVendorResponse,
   AuthSessionResponse,
   CreateEventsResponse,
   DeleteEventResponse,
-  DeleteHouseholdResponse,
   DeleteSubEventResponse,
   HouseholdDraftPayload,
   HouseholdMemberDraft,
@@ -30,7 +28,7 @@ export type {
   UtsavApiService,
   VerifyOtpPayload,
 } from '@/services/api-types';
-export { handleError, type HandleErrorOptions } from '@/utils/error-handler';
 export { ENDPOINTS } from '@/services/endpoints';
+export { handleError, type HandleErrorOptions } from '@/utils/error-handler';
 
 export const utsavApi: UtsavApiService = httpUtsavApi;

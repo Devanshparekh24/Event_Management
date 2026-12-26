@@ -1,5 +1,5 @@
-import type { RegisterInput } from '@/schemas/auth.schema';
-import type { HostEventInput } from '@/schemas/event.schema';
+import type { RegisterInput } from "@/schemas/auth.schema";
+import type { HostEventInput } from "@/schemas/event.schema";
 import type {
   AuthPurpose,
   DietType,
@@ -9,22 +9,20 @@ import type {
   GuestType,
   Household,
   InvitationType,
-  InvitedEvent,
-  PickupTrip,
   PrimaryIntent,
   RoleKind,
   RoleMasterItem,
-  RoomItem,
+  RoleScreenAccessItem,
   ScreenAccessRights,
+  ScreenMasterItem,
   SubEvent,
   SubEventCatalogItem,
   TripDirection,
+  UserEventMappingItem,
   UserEventRoleMappingItem,
-  UserRightsItem,
+  UserEventScreenMappingItem,
   UserSession,
-  VehicleItem,
-  VendorItem,
-} from '@/types/models';
+} from "@/types/models";
 
 export interface SendOtpPayload {
   countryCode: string;
@@ -78,7 +76,7 @@ export interface UserErrorLogPayload {
 export interface RegisterResponse {
   otpPreview?: string;
   expiresInSec: number;
-  user: UserSession
+  user: UserSession;
 }
 
 export interface HouseholdMemberDraft {
@@ -102,7 +100,7 @@ export interface HouseholdDraftPayload {
   members?: HouseholdMemberDraft[];
   invitationType?: InvitationType;
   invitationNote?: string;
-  existingMembers?: Household['members'];
+  existingMembers?: Household["members"];
 }
 export interface SubEventDraft {
   eventId?: number;
@@ -129,14 +127,9 @@ export interface CreateUserEventRoleMappingPayload {
   eventId: number;
   isActive?: boolean;
 }
-export interface CreateUserRightsPayload {
-  user_id: number;
-  event_id: number;
-  is_view: boolean;
-  is_add: boolean;
-  is_edit: boolean;
-  is_delete: boolean;
-  is_special: boolean;
+export interface CreateUserEventMappingPayload {
+  USER_ID: number;
+  EVENT_ID: number;
 }
 export interface CreateEventsInputWithUser {
   events: HostEventInput | HostEventInput[];
@@ -166,16 +159,9 @@ export interface DeleteSubEventResponse {
   eventTemplates: EventTemplatesMap;
   households: Household[];
 }
-export interface DeleteHouseholdResponse {
-  households: Household[];
-  rooms: RoomItem[];
-}
-export interface AddVendorResponse {
-  created: VendorItem;
-  vendors: VendorItem[];
-}
 export interface UtsavApiService {
   fetchRoles(): Promise<RoleMasterItem[]>;
+  fetchUserById(userId: string | number): Promise<UserSession | null>;
   fetchEventTypes(): Promise<EventTypeMasterItem[]>;
   fetchSubEvents(): Promise<SubEventCatalogItem[]>;
   fetchUserEventRoleMappings(
@@ -184,10 +170,20 @@ export interface UtsavApiService {
   createUserEventRoleMapping(
     payload: CreateUserEventRoleMappingPayload,
   ): Promise<UserEventRoleMappingItem>;
-  fetchUserRights(
+  fetchUserEventMappings(
     userId?: string | number | null,
-  ): Promise<UserRightsItem[]>;
-  createUserRights(payload: CreateUserRightsPayload): Promise<UserRightsItem>;
+  ): Promise<UserEventMappingItem[]>;
+  createUserEventMapping(
+    payload: CreateUserEventMappingPayload,
+  ): Promise<UserEventMappingItem>;
+  fetchUserEventScreenMappings(params?: {
+    userId?: string | number | null;
+    eventId?: string | number | null;
+  }): Promise<UserEventScreenMappingItem[]>;
+  fetchScreens(): Promise<ScreenMasterItem[]>;
+  fetchRoleScreenAccess(
+    roleId?: string | number | null,
+  ): Promise<RoleScreenAccessItem[]>;
   fetchEventRights?(payload: {
     eventId: string | number;
     roleId?: number | null;
@@ -196,24 +192,24 @@ export interface UtsavApiService {
 
   sendOtp(payload: SendOtpPayload): Promise<SendOtpResponse>;
   verifyOtp(payload: VerifyOtpPayload): Promise<AuthSessionResponse>;
-  loginWithPassword(payload: LoginPasswordPayload): Promise<AuthSessionResponse>;
+  loginWithPassword(
+    payload: LoginPasswordPayload,
+  ): Promise<AuthSessionResponse>;
   registerUser(payload: RegisterInput): Promise<RegisterResponse>;
 
   fetchEventTemplates(userId?: string | null): Promise<EventTemplatesMap>;
-  fetchInvitedEvents(): Promise<InvitedEvent[]>;
   createEvents(
-    eventsInput:
-      | HostEventInput
-      | HostEventInput[]
-      | CreateEventsInputWithUser,
+    eventsInput: HostEventInput | HostEventInput[] | CreateEventsInputWithUser,
   ): Promise<CreateEventsResponse>;
   updateEventTemplate(payload: {
     eventKey?: string;
-    typeKey?: HostEventInput['typeKey'];
+    typeKey?: HostEventInput["typeKey"];
     title: string;
-    city: string;
-    dates: string;
-    venue: string;
+    eventTypeId?: number;
+    userId?: string | number | null;
+    city?: string;
+    dates?: string;
+    venue?: string;
   }): Promise<EventTemplatesMap>;
   deleteEvent(eventKey: string): Promise<DeleteEventResponse>;
   addSubEvent(payload: {
@@ -229,83 +225,4 @@ export interface UtsavApiService {
     typeKey: string;
     subEventId: string;
   }): Promise<DeleteSubEventResponse>;
-
-  fetchHouseholds(): Promise<Household[]>;
-  addHousehold(payload: HouseholdDraftPayload): Promise<Household[]>;
-  updateHousehold(payload: {
-    hhId: string;
-    updates: HouseholdDraftPayload;
-  }): Promise<Household[]>;
-  deleteHousehold(hhId: string): Promise<DeleteHouseholdResponse>;
-  toggleHouseholdStay(hhId: string): Promise<Household[]>;
-  toggleHouseholdRsvp(payload: {
-    hhId: string;
-    seId: string;
-  }): Promise<Household[]>;
-  scanHouseholdDocument(payload: {
-    hhId: string;
-    docType: 'TICKET' | 'ID_CARD' | string;
-  }): Promise<Household[]>;
-  addHouseholdGuests(payload: {
-    hhId: string;
-    guests: HouseholdMemberDraft[];
-  }): Promise<Household[]>;
-  updateHouseholdGuest(payload: {
-    hhId: string;
-    memberIndex: number;
-    updates: HouseholdMemberDraft;
-  }): Promise<Household[]>;
-  deleteHouseholdGuest(payload: {
-    hhId: string;
-    memberIndex: number;
-  }): Promise<Household[]>;
-
-  fetchPickupTrips(): Promise<PickupTrip[]>;
-  dispatchPickupTrip(payload: {
-    tripId: string;
-    driverName: string;
-    driverPhone: string;
-    plateNo: string;
-  }): Promise<PickupTrip[]>;
-  addPickupTrip(trip: PickupTripDraft): Promise<PickupTrip[]>;
-  updatePickupTrip(payload: {
-    tripId: string;
-    updates: PickupTripDraft;
-  }): Promise<PickupTrip[]>;
-  deletePickupTrip(tripId: string): Promise<PickupTrip[]>;
-
-  fetchRooms(): Promise<RoomItem[]>;
-  assignRoomToHousehold(payload: {
-    roomId: string;
-    household: Household;
-  }): Promise<RoomItem[]>;
-
-  fetchVendors(): Promise<VendorItem[]>;
-  toggleVendorTask(vendorId: string): Promise<VendorItem[]>;
-  addVendor(payload: {
-    category: string;
-    services?: string[];
-    name: string;
-    contact?: string;
-    phone?: string;
-    city?: string;
-    quote: number;
-  }): Promise<AddVendorResponse>;
-  updateVendor(payload: {
-    vendorId: string;
-    name: string;
-    contact: string;
-    phone: string;
-    city: string;
-    quote: number;
-    services: string[];
-  }): Promise<VendorItem[]>;
-
-  fetchVehicles(): Promise<VehicleItem[]>;
-  addVehicle(vehicle: Omit<VehicleItem, 'id'>): Promise<VehicleItem[]>;
-  updateVehicle(payload: {
-    vehicleId: string;
-    updates: Partial<VehicleItem>;
-  }): Promise<VehicleItem[]>;
-  deleteVehicle(vehicleId: string): Promise<VehicleItem[]>;
 }

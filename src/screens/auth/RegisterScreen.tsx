@@ -109,6 +109,8 @@ export default function RegisterScreen() {
       });
       setPassword('');
       setConfirmPassword('');
+      showToast("Account created successfully", "green");
+      router.replace('/(auth)/login')
     } catch (err) {
       handleError(err, { context: 'Register', setError: setApiError });
     }

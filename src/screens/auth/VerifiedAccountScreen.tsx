@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { type Href, router } from 'expo-router';
 import {
   ArrowRight,
   CheckCircle2,
@@ -89,7 +89,7 @@ export default function VerifiedAccountScreen() {
 
         <TouchableRipple
           borderless
-          onPress={() => router.replace('/(guest)')}
+          onPress={() => router.replace('/event/guest' as Href)}
           rippleColor={
             isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(15, 33, 62, 0.08)'
           }

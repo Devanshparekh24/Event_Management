@@ -1,6 +1,5 @@
 import { Tabs } from 'expo-router/js-tabs';
 import { Calendar, Settings } from 'lucide-react-native';
-
 import { useTabBarOptions } from '@/hooks/use-tab-bar-options';
 
 export default function EventsTabsLayout() {

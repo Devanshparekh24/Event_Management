@@ -33,10 +33,10 @@ export const VENDOR_PORTAL_TABS: {
   label: string;
   route: string;
 }[] = [
-  { id: 'COORDINATOR', label: 'Chief Coord', route: '/(vendor)' },
-  { id: 'TRANSPORT', label: 'Transport', route: '/vendor/transport' },
-  { id: 'HOTEL', label: 'Hotel', route: '/vendor/hotel' },
-  { id: 'CATERER', label: 'Caterer', route: '/vendor/caterer' },
-  { id: 'PRODUCTION', label: 'Decor/AV', route: '/vendor/production' },
-  { id: 'PROFILE', label: 'Profile/Reg', route: '/(vendor)/settings' },
+  { id: 'COORDINATOR', label: 'Chief Coord', route: '/event/vendor' },
+  { id: 'TRANSPORT', label: 'Transport', route: '/event/vendor-transport' },
+  { id: 'HOTEL', label: 'Hotel', route: '/event/vendor-hotel' },
+  { id: 'CATERER', label: 'Caterer', route: '/event/vendor-caterer' },
+  { id: 'PRODUCTION', label: 'Decor/AV', route: '/event/vendor-production' },
+  { id: 'PROFILE', label: 'Profile/Reg', route: '/event/settings' },
 ];

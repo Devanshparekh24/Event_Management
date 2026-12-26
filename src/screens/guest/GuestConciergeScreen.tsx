@@ -85,7 +85,7 @@ export default function GuestConciergeScreen() {
         tabletColumns={2}
         items={[
           {
-            key: '/guest/rsvp',
+            key: '/event/rsvp',
             title: 'RSVP & Stay',
             subtitle: 'Function attendance & stay mode',
             badge: activeHousehold.stayType,
@@ -96,7 +96,7 @@ export default function GuestConciergeScreen() {
             iconBgClass: 'bg-emerald-50 dark:bg-emerald-500/20',
           },
           {
-            key: '/guest/documents',
+            key: '/event/documents',
             title: 'Tickets & IDs',
             subtitle: 'Upload PNRs, members & Gov IDs',
             badge: activeHousehold.idStatus,

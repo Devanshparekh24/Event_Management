@@ -81,7 +81,7 @@ export default function ChiefCoordinatorScreen() {
         tabletColumns={4}
         items={[
           {
-            key: '/vendor/transport',
+            key: '/event/vendor-transport',
             title: 'Transport Fleet',
             subtitle: `${vehicles.length} vehicles • ${pickupTrips.length} trips`,
             badge: `${pickupTrips.length}`,
@@ -91,7 +91,7 @@ export default function ChiefCoordinatorScreen() {
             iconBgClass: 'bg-navy-50 dark:bg-navy-900/60',
           },
           {
-            key: '/vendor/hotel',
+            key: '/event/vendor-hotel',
             title: 'Hotel Desk',
             subtitle: 'Express check-in & verified IDs',
             badge: `${metrics.allottedRooms}`,
@@ -101,7 +101,7 @@ export default function ChiefCoordinatorScreen() {
             iconBgClass: 'bg-indigo-50 dark:bg-indigo-500/20',
           },
           {
-            key: '/vendor/caterer',
+            key: '/event/vendor-caterer',
             title: 'Caterer Portal',
             subtitle: 'Live plates & dietary split',
             badge: `${metrics.totalPax} Pax`,
@@ -111,7 +111,7 @@ export default function ChiefCoordinatorScreen() {
             iconBgClass: 'bg-amber-50 dark:bg-amber-500/20',
           },
           {
-            key: '/vendor/production',
+            key: '/event/vendor-production',
             title: 'Decor & AV',
             subtitle: 'Milestones & photo proof',
             badge: `${doneCount}/${vendors.length}`,

@@ -2,13 +2,9 @@ import type { Href } from "expo-router";
 import { Eye, EyeOff, Lock } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
-
 import { AppInput } from "@/components/common";
 
 export const EVENT_MASTER_ROUTE = "/(events)" as Href;
-
-
-
 interface MobileNumberFieldProps {
   mobile: string;
   onChangeMobile: (mobile: string) => void;

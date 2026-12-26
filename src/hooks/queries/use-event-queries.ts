@@ -8,6 +8,7 @@ import type {
   EventListItem,
   EventTemplate,
   EventTemplatesMap,
+  InvitedEvent,
 } from '@/types/models';
 
 const EMPTY_EVENT_TEMPLATE: EventTemplate = {
@@ -21,6 +22,15 @@ const EMPTY_EVENT_TEMPLATE: EventTemplate = {
 };
 
 const EMPTY_EVENT_TEMPLATES: EventTemplatesMap = {};
+
+export function useUserProfileQuery(userId?: string | number | null) {
+  return useQuery({
+    queryKey: queryKeys.userById(userId ?? 'anon'),
+    queryFn: () => utsavApi.fetchUserById(userId!),
+    enabled: Boolean(userId),
+    retry: false,
+  });
+}
 
 export function useEventTypesQuery(enabled = true) {
   return useQuery({
@@ -45,6 +55,7 @@ export function useEventTemplatesQuery() {
   return useQuery({
     queryKey: [...queryKeys.eventTemplates, userId ?? 'anon'],
     queryFn: () => utsavApi.fetchEventTemplates(userId),
+    enabled: Boolean(userId),
     retry: false,
   });
 }
@@ -59,12 +70,50 @@ export function useUserEventRoleMappingsQuery(enabled = true) {
   });
 }
 
-export function useUserRightsQuery(enabled = true) {
+export function useUserEventMappingsQuery(enabled = true) {
   const userId = useAppStore((s) => s.userId);
   return useQuery({
-    queryKey: [...queryKeys.userRights, userId ?? 'anon'],
-    queryFn: () => utsavApi.fetchUserRights(userId),
+    queryKey: [...queryKeys.userEventMappings, userId ?? 'anon'],
+    queryFn: () => utsavApi.fetchUserEventMappings(userId),
     enabled: enabled && Boolean(userId),
+    retry: false,
+  });
+}
+
+export function useUserEventScreenMappingsQuery(
+  eventId?: string | number | null,
+  enabled = true,
+) {
+  const userId = useAppStore((s) => s.userId);
+  return useQuery({
+    queryKey: [
+      ...queryKeys.userEventScreenMappings,
+      userId ?? 'anon',
+      eventId ?? 'all',
+    ],
+    queryFn: () => utsavApi.fetchUserEventScreenMappings({ userId, eventId }),
+    enabled: enabled && Boolean(userId),
+    retry: false,
+  });
+}
+
+export function useScreensQuery(enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.screens,
+    queryFn: utsavApi.fetchScreens,
+    enabled,
+    retry: false,
+  });
+}
+
+export function useRoleScreenAccessQuery(
+  roleId?: string | number | null,
+  enabled = true,
+) {
+  return useQuery({
+    queryKey: [...queryKeys.roleScreenAccess, roleId ?? 'all'],
+    queryFn: () => utsavApi.fetchRoleScreenAccess(roleId),
+    enabled,
     retry: false,
   });
 }
@@ -72,7 +121,7 @@ export function useUserRightsQuery(enabled = true) {
 export function useInvitedEventsQuery(enabled = true) {
   return useQuery({
     queryKey: queryKeys.invitedEvents,
-    queryFn: utsavApi.fetchInvitedEvents,
+    queryFn: async () => [] as InvitedEvent[],
     enabled,
     retry: false,
   });
@@ -160,8 +209,8 @@ export function useCreateEventsMutation() {
       );
       qc.invalidateQueries({ queryKey: queryKeys.eventTemplates });
       qc.invalidateQueries({ queryKey: queryKeys.subEvents });
-      qc.invalidateQueries({ queryKey: queryKeys.userEventRoleMappings });
-      qc.invalidateQueries({ queryKey: queryKeys.userRights });
+      qc.invalidateQueries({ queryKey: queryKeys.userEventMappings });
+      qc.invalidateQueries({ queryKey: queryKeys.userEventScreenMappings });
       if (Array.isArray(households)) {
         qc.setQueryData(queryKeys.households, households);
       }
@@ -174,7 +223,13 @@ export function useUpdateEventMutation() {
   const userId = useAppStore((s) => s.userId);
 
   return useMutation({
-    mutationFn: utsavApi.updateEventTemplate,
+    mutationFn: (
+      payload: Parameters<typeof utsavApi.updateEventTemplate>[0],
+    ) =>
+      utsavApi.updateEventTemplate({
+        ...payload,
+        userId: payload.userId ?? userId,
+      }),
     onSuccess: (updatedTemplates) => {
       qc.setQueryData(
         [...queryKeys.eventTemplates, userId ?? 'anon'],
@@ -203,8 +258,8 @@ export function useDeleteEventMutation() {
       }
       qc.invalidateQueries({ queryKey: queryKeys.eventTemplates });
       qc.invalidateQueries({ queryKey: queryKeys.subEvents });
-      qc.invalidateQueries({ queryKey: queryKeys.userEventRoleMappings });
-      qc.invalidateQueries({ queryKey: queryKeys.userRights });
+      qc.invalidateQueries({ queryKey: queryKeys.userEventMappings });
+      qc.invalidateQueries({ queryKey: queryKeys.userEventScreenMappings });
       qc.invalidateQueries({ queryKey: queryKeys.invitedEvents });
 
       if (

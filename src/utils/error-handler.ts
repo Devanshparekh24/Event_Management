@@ -1,6 +1,6 @@
 import Constants from 'expo-constants';
 import * as Device from 'expo-device';
-import { Platform } from 'react-native';
+import { Alert, Platform } from 'react-native';
 
 import {
   ApiError,
@@ -25,6 +25,8 @@ export interface HandleErrorOptions {
   logToServer?: boolean;
   toastType?: ToastType;
   showToast?: boolean;
+  showAlert?: boolean;
+  alertTitle?: string;
   setError?: (message: string) => void;
   clearTokenOn401?: boolean;
 }
@@ -210,6 +212,8 @@ export function handleError(
     context,
     toastType = 'rose',
     showToast = true,
+    showAlert = true,
+    alertTitle = 'Error',
     setError,
     clearTokenOn401 = false,
     logToServer = !__DEV__,
@@ -232,6 +236,18 @@ export function handleError(
 
   if (showToast) {
     useAppStore.getState().showToast(message, toastType);
+  }
+
+  if (showAlert) {
+    if (
+      Platform.OS === 'web' &&
+      typeof window !== 'undefined' &&
+      typeof window.alert === 'function'
+    ) {
+      window.alert(`${alertTitle}: ${message}`);
+    } else {
+      Alert.alert(alertTitle, message);
+    }
   }
 
   if (logToServer) {

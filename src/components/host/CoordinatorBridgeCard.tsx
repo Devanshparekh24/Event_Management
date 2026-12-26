@@ -7,7 +7,7 @@ import { formatLakhs } from '@/utils/formatters';
 export interface CoordinatorBridgeCardProps {
   chiefCoordinator: VendorItem | null;
   totalBudget: number;
-  onAssign: () => void;
+  onAssign?: () => void;
   onOpenCoordinatorView: () => void;
 }
 
@@ -34,14 +34,16 @@ export function CoordinatorBridgeCard({
               : 'Assign an Event Management Vendor'}
           </Text>
         </View>
-        <Pressable
-          onPress={onAssign}
-          className="px-3 py-1.5 rounded-xl bg-amber-500 shadow-sm"
-        >
-          <Text className="text-navy-950 font-extrabold text-[10.5px]">
-            {chiefCoordinator ? 'Change' : '+ Assign'}
-          </Text>
-        </Pressable>
+        {onAssign ? (
+          <Pressable
+            onPress={onAssign}
+            className="px-3 py-1.5 rounded-xl bg-amber-500 shadow-sm"
+          >
+            <Text className="text-navy-950 font-extrabold text-[10.5px]">
+              {chiefCoordinator ? 'Change' : '+ Assign'}
+            </Text>
+          </Pressable>
+        ) : null}
       </View>
 
       <View className="flex-row items-center justify-between pt-2.5 border-t border-white/10">

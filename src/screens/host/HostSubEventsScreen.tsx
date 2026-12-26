@@ -32,9 +32,7 @@ export default function HostSubEventsScreen() {
   const updateSubEventMutation = useUpdateSubEventMutation();
   const deleteSubEventMutation = useDeleteSubEventMutation();
   const subEventAccess = useScreenAccess('SUB_EVENTS');
-  const catererDate = useAppStore((s) => s.catererDate);
   const setCatererDate = useAppStore((s) => s.setCatererDate);
-  const setCatererMeal = useAppStore((s) => s.setCatererMeal);
   const showToast = useAppStore((s) => s.showToast);
 
   const [formModal, setFormModal] = useState<
@@ -76,7 +74,6 @@ export default function HostSubEventsScreen() {
         subEvent: draft,
       });
       setCatererDate(res.created.date || draft.eventDate);
-      setCatererMeal(res.created.meals?.[0] || 'Dinner');
       setFormModal(null);
       showToast(`Added "${res.created.venueArea || draft.venuePlace}"!`);
     } catch (err) {
@@ -88,15 +85,11 @@ export default function HostSubEventsScreen() {
     if (!deletingSubEvent) return;
     const target = deletingSubEvent;
     try {
-      const res = await deleteSubEventMutation.mutateAsync({
+      await deleteSubEventMutation.mutateAsync({
         typeKey: eventTemplateKey,
         subEventId: target.id,
       });
-      const remaining = res.eventTemplates[eventTemplateKey]?.subEvents || [];
-      if (catererDate === target.date) {
-        setCatererDate(remaining[0]?.date || '');
-        setCatererMeal(remaining[0]?.meals?.[0] || 'Dinner');
-      }
+
       setDeletingSubEvent(null);
       showToast(`Deleted "${target.name}".`, 'amber');
     } catch (err) {
@@ -108,7 +101,11 @@ export default function HostSubEventsScreen() {
     <>
       <ScreenShell
         showBack
-        badge={`Budget ${formatLakhs(totalBudget)}`}
+        badge={
+          totalBudget > 0
+            ? `Budget ${formatLakhs(totalBudget)}`
+            : `${activeTemplate.subEvents.length} Sub-Events`
+        }
         subtitle={activeTemplate.dates}
         title={activeTemplate.title || 'Sub-Events'}
         rightSlot={
@@ -189,8 +186,8 @@ export default function HostSubEventsScreen() {
             eventId={
               Number(activeTemplate.eventId ?? eventTemplateKey) || undefined
             }
-            venueFallback={activeTemplate.venue}
-            cityFallback={activeTemplate.city}
+            venueFallback={isEditing ? activeTemplate.venue : undefined}
+            cityFallback={isEditing ? activeTemplate.city : undefined}
             embedded
             loading={isSaving}
             onCancel={() => setFormModal(null)}

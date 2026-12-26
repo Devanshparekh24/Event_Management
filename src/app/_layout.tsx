@@ -36,9 +36,7 @@ function RootNavigator() {
           <Stack.Screen name="index" />
           <Stack.Screen name="(auth)" />
           <Stack.Screen name="(events)" />
-          <Stack.Screen name="(host)" />
-          <Stack.Screen name="(guest)" />
-          <Stack.Screen name="(vendor)" />
+          <Stack.Screen name="event" />
           <Stack.Screen
             name="modals/host-event"
             options={{ presentation: 'modal' }}

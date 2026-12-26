@@ -5,12 +5,14 @@ export const ENDPOINTS = {
       `/roles/${encodeURIComponent(String(roleId))}`,
   },
   eventTypes: {
-    list: '/event-types',
+    list: '/events/types',
     byId: (eventTypeId: number | string) =>
-      `/event-types/${encodeURIComponent(String(eventTypeId))}`,
+      `/events/types/${encodeURIComponent(String(eventTypeId))}`,
   },
   users: {
     create: '/users',
+    byId: (userId: number | string) =>
+      `/users/${encodeURIComponent(String(userId))}`,
   },
   auth: {
     login: '/auth/login',
@@ -20,62 +22,39 @@ export const ENDPOINTS = {
   },
   events: {
     list: '/events',
-    batchCreate: '/events/batch',
     byId: (eventKey: string) => `/events/${encodeURIComponent(eventKey)}`,
-    subEvents: (eventKey: string) =>
-      `/events/${encodeURIComponent(eventKey)}/sub-events`,
-    subEventById: (eventKey: string, subEventId: string) =>
-      `/events/${encodeURIComponent(eventKey)}/sub-events/${encodeURIComponent(subEventId)}`,
+    byUser: (userId: number | string) =>
+      `/events/user/${encodeURIComponent(String(userId))}`,
   },
   subEvents: {
-    list: '/sub-events',
+    list: '/events/sub-events',
     byId: (subEventId: string | number) =>
-      `/sub-events/${encodeURIComponent(String(subEventId))}`,
+      `/events/sub-events/${encodeURIComponent(String(subEventId))}`,
   },
   userEventRoleMappings: {
     list: '/user-event-role-mappings',
     byId: (userRoleId: string | number) =>
       `/user-event-role-mappings/${encodeURIComponent(String(userRoleId))}`,
   },
-  userRights: {
-    list: '/user-rights',
-    byId: (rightsId: string | number) =>
-      `/user-rights/${encodeURIComponent(String(rightsId))}`,
+  userEventMapping: {
+    list: '/user_event_mapping',
+    byId: (id: string | number) =>
+      `/user_event_mapping/${encodeURIComponent(String(id))}`,
   },
-  invitations: {
-    list: '/invitations',
+  userEventScreenMappings: {
+    list: '/mappings/screens',
+    byId: (id: string | number) =>
+      `/mappings/screens/${encodeURIComponent(String(id))}`,
   },
-  households: {
-    list: '/households',
-    byId: (hhId: string) => `/households/${encodeURIComponent(hhId)}`,
-    toggleStay: (hhId: string) =>
-      `/households/${encodeURIComponent(hhId)}/stay-type`,
-    toggleRsvp: (hhId: string, seId: string) =>
-      `/households/${encodeURIComponent(hhId)}/rsvps/${encodeURIComponent(seId)}`,
-    scanDocument: (hhId: string) =>
-      `/households/${encodeURIComponent(hhId)}/documents/scan`,
-    guests: (hhId: string) => `/households/${encodeURIComponent(hhId)}/guests`,
-    guestByIndex: (hhId: string, memberIndex: number) =>
-      `/households/${encodeURIComponent(hhId)}/guests/${memberIndex}`,
+  screens: {
+    list: '/screens',
+    byId: (screenId: string | number) =>
+      `/screens/${encodeURIComponent(String(screenId))}`,
   },
-  operations: {
-    trips: '/operations/trips',
-    tripById: (tripId: string) =>
-      `/operations/trips/${encodeURIComponent(tripId)}`,
-    dispatchTrip: (tripId: string) =>
-      `/operations/trips/${encodeURIComponent(tripId)}/dispatch`,
-    rooms: '/operations/rooms',
-    assignRoom: (roomId: string) =>
-      `/operations/rooms/${encodeURIComponent(roomId)}/assign`,
-    vehicles: '/operations/vehicles',
-    vehicleById: (vehicleId: string) =>
-      `/operations/vehicles/${encodeURIComponent(vehicleId)}`,
-  },
-  vendors: {
-    list: '/vendors',
-    byId: (vendorId: string) => `/vendors/${encodeURIComponent(vendorId)}`,
-    toggleTask: (vendorId: string) =>
-      `/vendors/${encodeURIComponent(vendorId)}/toggle-task`,
+  roleScreenAccess: {
+    list: '/role-screen-access',
+    byId: (id: string | number) =>
+      `/role-screen-access/${encodeURIComponent(String(id))}`,
   },
   errorLogs: {
     create: '/user_error_log',

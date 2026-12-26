@@ -9,6 +9,7 @@ export const queryClient = new QueryClient({
       handleError(error, {
         context: mutation.options.mutationKey?.join(':') || 'Mutation',
         clearTokenOn401: true,
+        showAlert: false,
       });
     },
   }),
@@ -24,10 +25,14 @@ export const queryClient = new QueryClient({
 
 export const queryKeys = {
   roles: ['roles'] as const,
+  userById: (userId: string | number) => ['user', String(userId)] as const,
   eventTypes: ['eventTypes'] as const,
   subEvents: ['subEvents'] as const,
   userEventRoleMappings: ['userEventRoleMappings'] as const,
-  userRights: ['userRights'] as const,
+  userEventMappings: ['userEventMappings'] as const,
+  userEventScreenMappings: ['userEventScreenMappings'] as const,
+  screens: ['screens'] as const,
+  roleScreenAccess: ['roleScreenAccess'] as const,
   eventTemplates: ['eventTemplates'] as const,
   invitedEvents: ['invitedEvents'] as const,
   households: ['households'] as const,

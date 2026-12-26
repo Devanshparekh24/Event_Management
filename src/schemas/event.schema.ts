@@ -1,19 +1,32 @@
 import { z } from 'zod';
 
+import {
+  isToDateOnOrAfterFromDate,
+  isValidIsoDate,
+} from '@/utils/date';
+
 const isoDateSchema = z
   .string()
   .trim()
-  .regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD format (e.g., 2026-12-23)');
+  .refine(
+    (val) => isValidIsoDate(val),
+    'Use a valid YYYY-MM-DD date (e.g., 2026-12-23)',
+  );
 
-export const hostEventSubEventSchema = z.object({
-  name: z.string().trim().optional(),
-  venueArea: z.string().trim().min(2, 'Venue place is required'),
-  city: z.string().trim().min(2, 'City is required'),
-  eventDate: isoDateSchema,
-  fromDate: isoDateSchema,
-  toDate: isoDateSchema,
-  date: z.string().trim().optional(),
-});
+export const hostEventSubEventSchema = z
+  .object({
+    name: z.string().trim().optional(),
+    venueArea: z.string().trim().min(2, 'Venue place is required'),
+    city: z.string().trim().min(2, 'City is required'),
+    eventDate: isoDateSchema,
+    fromDate: isoDateSchema,
+    toDate: isoDateSchema,
+    date: z.string().trim().optional(),
+  })
+  .refine((data) => isToDateOnOrAfterFromDate(data.fromDate, data.toDate), {
+    message: 'To Date cannot be before From Date',
+    path: ['toDate'],
+  });
 
 export const hostEventSchema = z.object({
   typeKey: z.string().trim().optional(),
@@ -35,14 +48,19 @@ export const hostEventsBatchSchema = z
   .array(hostEventSchema)
   .min(1, 'Add at least one event');
 
-export const subEventSchema = z.object({
-  eventId: z.number().int().positive('Select a valid event').optional(),
-  venuePlace: z.string().trim().min(2, 'Venue place is required'),
-  city: z.string().trim().min(2, 'City is required'),
-  eventDate: isoDateSchema,
-  fromDate: isoDateSchema,
-  toDate: isoDateSchema,
-});
+export const subEventSchema = z
+  .object({
+    eventId: z.number().int().positive('Select a valid event').optional(),
+    venuePlace: z.string().trim().min(2, 'Venue place is required'),
+    city: z.string().trim().min(2, 'City is required'),
+    eventDate: isoDateSchema,
+    fromDate: isoDateSchema,
+    toDate: isoDateSchema,
+  })
+  .refine((data) => isToDateOnOrAfterFromDate(data.fromDate, data.toDate), {
+    message: 'To Date cannot be before From Date',
+    path: ['toDate'],
+  });
 
 export type HostEventInput = z.infer<typeof hostEventSchema>;
 export type SubEventInput = z.infer<typeof subEventSchema>;

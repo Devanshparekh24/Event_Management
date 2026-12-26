@@ -1,21 +1,24 @@
-import { router } from 'expo-router';
+import { type Href, router } from 'expo-router';
 import {
   CalendarPlus,
   ChevronRight,
-  Plus,
-  RefreshCw,
+  Pencil,
   Sparkles,
   Ticket,
-  Trash2,
 } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import {
   AppButton,
+  AppInput,
+  AppModal,
   Badge,
+  CardActionButtons,
+  ChipSelector,
   ConfirmDeleteModal,
   EmptyState,
+  FormActionFooter,
   ListSection,
   ResponsiveGrid,
   ScreenShell,
@@ -26,22 +29,23 @@ import {
   useActiveEvent,
   useDeleteEventMutation,
   useEventTemplatesQuery,
+  useEventTypesQuery,
   useInvitedEventsQuery,
-  useUserRightsQuery,
+  useUpdateEventMutation,
+  useUserProfileQuery,
 } from '@/hooks/queries/use-event-queries';
-import { handleError } from '@/services/utsav-api';
+import { getApiErrorMessage, handleError } from '@/services/utsav-api';
 import { useAppStore } from '@/store/use-app-store';
 import type {
   EventListItem,
   InvitedEvent,
   RoleKind,
-  ScreenAccessRights,
 } from '@/types/models';
 
-function getEventWorkspaceRoute(role?: RoleKind) {
-  if (role === 'GUEST') return '/(guest)' as const;
-  if (role === 'VENDOR') return '/(vendor)' as const;
-  return '/(host)' as const;
+function getEventWorkspaceRoute(role?: RoleKind): Href {
+  if (role === 'GUEST') return '/event/guest' as Href;
+  if (role === 'VENDOR') return '/event/vendor' as Href;
+  return '/event' as Href;
 }
 
 function getRoleBadgeTone(role?: RoleKind) {
@@ -65,50 +69,89 @@ export default function EventMasterScreen() {
   const activeEventRights = useAppStore((s) => s.activeEventRights);
   const setActiveEventContext = useAppStore((s) => s.setActiveEventContext);
   const showToast = useAppStore((s) => s.showToast);
+  const updateEventMutation = useUpdateEventMutation();
   const deleteEventMutation = useDeleteEventMutation();
+  const [editingEvent, setEditingEvent] = useState<EventListItem | null>(null);
+  const [editEventName, setEditEventName] = useState('');
+  const [editEventTypeId, setEditEventTypeId] = useState<number>(0);
+  const [editError, setEditError] = useState('');
   const [deletingEvent, setDeletingEvent] = useState<EventListItem | null>(
     null,
   );
 
+  const { data: eventTypes = [] } = useEventTypesQuery();
+
+  const {
+    data: userProfile,
+    isRefetching: userRefetching,
+    refetch: refetchUserProfile,
+  } = useUserProfileQuery(userId);
   const {
     data: invitedEvents = [],
     isLoading: invitedLoading,
+    isRefetching: invitedRefetching,
     refetch: refetchInvited,
   } = useInvitedEventsQuery(Boolean(userId || mobile));
-  const { data: userRightsList = [], refetch: refetchUserRights } =
-    useUserRightsQuery(Boolean(userId));
+  const isRefreshing = eventsRefetching || invitedRefetching || userRefetching;
+  const displayName =
+    userProfile?.name || currentUser.name || mobile || 'Account';
 
-  const findEventRights = (eventId?: string | number | null) => {
-    if (!eventId) return undefined;
-    return userRightsList.find((r) => String(r.eventId) === String(eventId));
+  const canEditEvent = (ev: EventListItem) => {
+    const explicit = activeEventRights.EVENT_MASTER;
+    if (explicit) return explicit.isEdit;
+    const isOwner =
+      Boolean(userId) &&
+      Boolean(ev.ownerUserId) &&
+      String(ev.ownerUserId) === String(userId);
+    const roleForEvent = ev.roleKind ?? (isOwner ? 'HOST' : undefined);
+    return roleForEvent === 'HOST' || isOwner;
   };
 
-  const buildRightsMap = (
-    eventId?: string | number | null,
-  ): Record<string, ScreenAccessRights> => {
-    const match = findEventRights(eventId);
-    if (!match) return {};
-    const flags: ScreenAccessRights = {
-      isView: match.isView,
-      isAdd: match.isAdd,
-      isEdit: match.isEdit,
-      isDelete: match.isDelete,
-      isSpecial: match.isSpecial,
-    };
-    return {
-      EVENT_MASTER: { ...flags, screenCode: 'EVENT_MASTER' },
-      HOST_DASHBOARD: { ...flags, screenCode: 'HOST_DASHBOARD' },
-      SUB_EVENTS: { ...flags, screenCode: 'SUB_EVENTS' },
-      GUESTS: { ...flags, screenCode: 'GUESTS' },
-      OPERATIONS: { ...flags, screenCode: 'OPERATIONS' },
-      CATERER: { ...flags, screenCode: 'CATERER' },
-      VENDORS: { ...flags, screenCode: 'VENDORS' },
-    };
+  const openEditModal = (ev: EventListItem) => {
+    const matchedTypeId =
+      ev.eventTypeId ||
+      eventTypes.find(
+        (t) =>
+          t.typeKey === ev.type ||
+          t.eventTypeName.toLowerCase() === (ev.label || '').toLowerCase(),
+      )?.eventTypeId ||
+      eventTypes[0]?.eventTypeId ||
+      0;
+    setEditingEvent(ev);
+    setEditEventName(ev.title);
+    setEditEventTypeId(matchedTypeId);
+    setEditError('');
+  };
+
+  const handleSaveEditEvent = async () => {
+    if (!editingEvent) return;
+    const trimmedName = editEventName.trim();
+    if (!trimmedName) {
+      setEditError('Event name is required.');
+      return;
+    }
+    if (!editEventTypeId || editEventTypeId <= 0) {
+      setEditError('Please select an event category.');
+      return;
+    }
+    setEditError('');
+    try {
+      await updateEventMutation.mutateAsync({
+        eventKey: editingEvent.eventId ?? editingEvent.key,
+        title: trimmedName,
+        eventTypeId: editEventTypeId,
+        userId: editingEvent.ownerUserId ?? userId,
+      });
+      setEditingEvent(null);
+      showToast(`Updated event "${trimmedName}".`, 'emerald');
+    } catch (err) {
+      const msg = getApiErrorMessage(err, 'Failed to update event.');
+      setEditError(msg);
+      handleError(err, { context: 'EditEvent' });
+    }
   };
 
   const canDeleteEvent = (ev: EventListItem) => {
-    const dbRights = findEventRights(ev.eventId ?? ev.key);
-    if (dbRights) return dbRights.isDelete;
     const explicit = activeEventRights.EVENT_MASTER;
     if (explicit) return explicit.isDelete;
     const isOwner =
@@ -134,7 +177,7 @@ export default function EventMasterScreen() {
   const handleRefreshAll = () => {
     void refetchEvents();
     void refetchInvited();
-    void refetchUserRights();
+    if (userId) void refetchUserProfile();
   };
 
   const handleOpenMyEvent = (ev: EventListItem) => {
@@ -145,7 +188,6 @@ export default function EventMasterScreen() {
       eventId: targetEventId,
       role: resolvedRole,
       roleId: ev.roleId ?? null,
-      rights: buildRightsMap(targetEventId),
     });
     switchTemplate(ev.key, { silent: true });
     router.push(getEventWorkspaceRoute(resolvedRole));
@@ -157,66 +199,22 @@ export default function EventMasterScreen() {
       role: 'GUEST',
       roleId: null,
     });
-    router.push('/(guest)');
+    router.push('/event/guest' as Href);
   };
 
   return (
     <ScreenShell
       badge="Event Master"
-      subtitle={currentUser.name || mobile || 'Your Workspace'}
+      subtitle={displayName}
       title="All Events"
-      rightSlot={
-        <>
-          <Pressable
-            onPress={handleRefreshAll}
-            className="bg-white/10 px-2.5 py-1.5 rounded-xl border border-white/15 flex-row items-center gap-1"
-          >
-            <RefreshCw
-              color="#E2E8F0"
-              size={12}
-            />
-            <Text className="text-white font-bold text-[10px]">
-              {eventsRefetching ? '...' : 'Sync'}
-            </Text>
-          </Pressable>
-          <Pressable
-            onPress={() => router.push('/modals/host-event')}
-            className="bg-amber-500 px-2.5 py-1.5 rounded-xl flex-row items-center gap-1 shadow-sm"
-          >
-            <Plus color="#0F213E" size={12} />
-            <Text className="text-navy-950 font-extrabold text-[10px]">
-              Create
-            </Text>
-          </Pressable>
-        </>
-      }
+      refreshing={isRefreshing}
+      onRefresh={handleRefreshAll}
     >
       <SectionCard className="gap-3">
         <View className="flex-row items-center justify-between gap-2">
-          <Pressable
-            onPress={() => router.push('/(events)/settings')}
-            className="bg-emerald-50 dark:bg-emerald-500/20 border border-emerald-200 dark:border-emerald-700/50 px-2.5 py-1 rounded-full"
-          >
             <Text className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
-              {currentUser.name || mobile || 'Account'} • ID #{userId ?? '-'}
+              {displayName} • ID #{userId ?? '-'}
             </Text>
-          </Pressable>
-          <Pressable
-            onPress={() => router.push('/modals/host-event')}
-            className="bg-amber-100 dark:bg-amber-500/20 px-2.5 py-1 rounded-full"
-          >
-            <Text className="text-[10px] font-extrabold text-navy-900 dark:text-amber-300">
-              + Create Event
-            </Text>
-          </Pressable>
-        </View>
-
-        <View className="flex-row items-center gap-2 px-3 py-2 rounded-xl bg-navy-50 dark:bg-navy-900/40 border border-navy-200/60 dark:border-navy-700/60">
-          <Sparkles color={isDark ? '#FBBF24' : '#1B365D'} size={15} />
-          <Text className="text-[11px] font-semibold text-navy-900 dark:text-slate-200 flex-1">
-            Tap any event below to open its workspace with your assigned role
-            and screen rights.
-          </Text>
         </View>
       </SectionCard>
 
@@ -252,6 +250,7 @@ export default function EventMasterScreen() {
           <ResponsiveGrid phoneColumns={1} tabletColumns={2} gap={10}>
             {eventList.map((ev) => {
               const roleLabel = ev.roleLabel || ev.roleKind || 'HOST';
+              const allowEdit = canEditEvent(ev);
               const allowDelete = canDeleteEvent(ev);
               return (
                 <Pressable
@@ -271,23 +270,14 @@ export default function EventMasterScreen() {
                         label={roleLabel}
                         tone={getRoleBadgeTone(ev.roleKind)}
                       />
-                      {allowDelete ? (
-                        <Pressable
-                          onPress={(e) => {
-                            e.stopPropagation();
-                            setDeletingEvent(ev);
-                          }}
-                          hitSlop={8}
-                          accessibilityRole="button"
-                          accessibilityLabel={`Delete ${ev.title}`}
-                          className="p-1.5 rounded-lg bg-rose-50 dark:bg-rose-500/15 border border-rose-200/80 dark:border-rose-500/30"
-                        >
-                          <Trash2
-                            color={isDark ? '#FB7185' : '#E11D48'}
-                            size={13}
-                          />
-                        </Pressable>
-                      ) : null}
+                      <CardActionButtons
+                        variant="icon"
+                        itemName={ev.title}
+                        onEdit={allowEdit ? () => openEditModal(ev) : undefined}
+                        onDelete={
+                          allowDelete ? () => setDeletingEvent(ev) : undefined
+                        }
+                      />
                     </View>
                   </View>
 
@@ -384,6 +374,60 @@ export default function EventMasterScreen() {
           </ResponsiveGrid>
         )}
       </ListSection>
+      <AppModal
+        visible={Boolean(editingEvent)}
+        onClose={() => setEditingEvent(null)}
+        badge="Edit Event"
+        title={editingEvent?.title || 'Update Event'}
+        subtitle={`Event ID #${editingEvent?.eventId ?? editingEvent?.key ?? '-'}`}
+        icon={<Pencil color="#FBBF24" size={18} />}
+        footer={
+          <FormActionFooter
+            submitLabel="Save Changes"
+            onSubmit={handleSaveEditEvent}
+            onCancel={() => setEditingEvent(null)}
+            submitVariant="accent"
+            loading={updateEventMutation.isPending}
+          />
+        }
+      >
+        <View className="gap-3.5">
+          <AppInput
+            label="Event Name *"
+            value={editEventName}
+            onChangeText={setEditEventName}
+            placeholder="e.g. Sharma-Kapoor Wedding"
+            error={editError && !editEventName.trim() ? editError : undefined}
+          />
+
+          <View className="gap-1.5">
+            <Text className="text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              Event Category *
+            </Text>
+            {eventTypes.length > 0 ? (
+              <ChipSelector
+                items={eventTypes.map((t) => ({
+                  value: String(t.eventTypeId),
+                  label: t.eventTypeName,
+                }))}
+                selectedValue={String(editEventTypeId)}
+                onSelect={(val) => setEditEventTypeId(Number(val))}
+                wrap
+              />
+            ) : (
+              <Text className="text-xs text-slate-500 dark:text-slate-400">
+                Loading event categories...
+              </Text>
+            )}
+          </View>
+
+          {editError && editEventName.trim() ? (
+            <Text className="text-xs font-semibold text-rose-600 dark:text-rose-400">
+              {editError}
+            </Text>
+          ) : null}
+        </View>
+      </AppModal>
       <ConfirmDeleteModal
         visible={Boolean(deletingEvent)}
         onClose={() => setDeletingEvent(null)}

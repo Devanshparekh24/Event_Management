@@ -1,5 +1,11 @@
 import type { ReactNode } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
+import {
+  KeyboardAvoidingView,
+  Platform,
+  RefreshControl,
+  ScrollView,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useResponsive } from "@/hooks/use-responsive";
@@ -9,6 +15,8 @@ export interface ResponsiveContainerProps {
   scroll?: boolean;
   narrow?: boolean;
   keyboardAvoiding?: boolean;
+  refreshing?: boolean;
+  onRefresh?: () => void;
   className?: string;
   contentClassName?: string;
   gap?: number;
@@ -19,6 +27,8 @@ export function ResponsiveContainer({
   scroll = true,
   narrow = false,
   keyboardAvoiding = false,
+  refreshing = false,
+  onRefresh,
   className = "",
   contentClassName = "",
   gap = 12,
@@ -50,6 +60,16 @@ export function ResponsiveContainer({
       className={`flex-1 ${className}`}
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
+      refreshControl={
+        onRefresh ? (
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor="#F59E0B"
+            colors={["#1B365D", "#F59E0B"]}
+          />
+        ) : undefined
+      }
     >
       {innerContent}
     </ScrollView>

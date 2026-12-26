@@ -15,6 +15,8 @@ export interface ScreenShellProps {
   narrow?: boolean;
   scroll?: boolean;
   keyboardAvoiding?: boolean;
+  refreshing?: boolean;
+  onRefresh?: () => void;
   gap?: number;
   contentClassName?: string;
   children: ReactNode;
@@ -31,6 +33,8 @@ export function ScreenShell({
   narrow = false,
   scroll = true,
   keyboardAvoiding = false,
+  refreshing = false,
+  onRefresh,
   gap = 12,
   contentClassName = '',
   children,
@@ -50,6 +54,8 @@ export function ScreenShell({
         narrow={narrow}
         scroll={scroll}
         keyboardAvoiding={keyboardAvoiding}
+        refreshing={refreshing}
+        onRefresh={onRefresh}
         gap={gap}
         contentClassName={contentClassName}
       >

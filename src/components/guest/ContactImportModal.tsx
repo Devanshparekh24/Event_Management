@@ -27,7 +27,7 @@ import { AppButton } from '@/components/ui/AppButton';
 import { AppInput } from '@/components/ui/AppInput';
 import { ChipSelector } from '@/components/ui/ChipSelector';
 import { useThemeControl } from '@/context/theme-context';
-import type { HouseholdMemberDraft } from '@/services/utsav-api';
+import { handleError, type HouseholdMemberDraft } from '@/services/utsav-api';
 import type { DietType } from '@/types/models';
 
 const DIET_OPTIONS: DietType[] = ['Regular Veg', 'Jain', 'Non-Veg'];
@@ -154,11 +154,12 @@ export function ContactImportModal({
       setPermissionDenied(res.permissionDenied);
       setContactsList(res.contacts);
       setStatusMessage(res.message);
-    } catch {
+    } catch (err) {
+      const msg =
+        'Unable to read contacts in this runtime. Try "Pick from Phone Book" or add guests manually.';
       setContactsList([]);
-      setStatusMessage(
-        'Unable to read contacts in this runtime. Try "Pick from Phone Book" or add guests manually.',
-      );
+      setStatusMessage(msg);
+      handleError(err, { context: 'ContactImport:Fetch', fallback: msg });
     } finally {
       setFetching(false);
     }
@@ -175,12 +176,13 @@ export function ContactImportModal({
         setPermissionDenied(res.permissionDenied);
         setContactsList(res.contacts);
         setStatusMessage(res.message);
-      } catch {
+      } catch (err) {
         if (!active) return;
+        const msg =
+          'Unable to read contacts in this runtime. Try "Pick from Phone Book" or add guests manually.';
         setContactsList([]);
-        setStatusMessage(
-          'Unable to read contacts in this runtime. Try "Pick from Phone Book" or add guests manually.',
-        );
+        setStatusMessage(msg);
+        handleError(err, { context: 'ContactImport:Init', fallback: msg });
       }
     })();
 
@@ -257,10 +259,11 @@ export function ContactImportModal({
           idVerified: false,
         },
       ]);
-    } catch {
-      setStatusMessage(
-        'Could not open the OS contact picker on this device. Try Add Manually.',
-      );
+    } catch (err) {
+      const msg =
+        'Could not open the OS contact picker on this device. Try Add Manually.';
+      setStatusMessage(msg);
+      handleError(err, { context: 'ContactImport:Picker', fallback: msg });
     }
   };
 
