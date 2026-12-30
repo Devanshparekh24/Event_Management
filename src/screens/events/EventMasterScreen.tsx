@@ -1,13 +1,13 @@
-import { type Href, router } from 'expo-router';
+import { type Href, router } from "expo-router";
 import {
   CalendarPlus,
   ChevronRight,
   Pencil,
   Sparkles,
   Ticket,
-} from 'lucide-react-native';
-import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+} from "lucide-react-native";
+import { useState } from "react";
+import { Pressable, Text, View } from "react-native";
 
 import {
   AppButton,
@@ -23,8 +23,8 @@ import {
   ResponsiveGrid,
   ScreenShell,
   SectionCard,
-} from '@/components/common';
-import { useThemeControl } from '@/context/theme-context';
+} from "@/components/common";
+import { useThemeControl } from "@/context/theme-context";
 import {
   useActiveEvent,
   useDeleteEventMutation,
@@ -33,25 +33,21 @@ import {
   useInvitedEventsQuery,
   useUpdateEventMutation,
   useUserProfileQuery,
-} from '@/hooks/queries/use-event-queries';
-import { getApiErrorMessage, handleError } from '@/services/utsav-api';
-import { useAppStore } from '@/store/use-app-store';
-import type {
-  EventListItem,
-  InvitedEvent,
-  RoleKind,
-} from '@/types/models';
+} from "@/hooks/queries/use-event-queries";
+import { getApiErrorMessage, handleError } from "@/services/utsav-api";
+import { useAppStore } from "@/store/use-app-store";
+import type { EventListItem, InvitedEvent, RoleKind } from "@/types/models";
 
 function getEventWorkspaceRoute(role?: RoleKind): Href {
-  if (role === 'GUEST') return '/event/guest' as Href;
-  if (role === 'VENDOR') return '/event/vendor' as Href;
-  return '/event' as Href;
+  if (role === "GUEST") return "/event/guest" as Href;
+  if (role === "VENDOR") return "/event/vendor" as Href;
+  return "/event" as Href;
 }
 
 function getRoleBadgeTone(role?: RoleKind) {
-  if (role === 'GUEST') return 'amber' as const;
-  if (role === 'VENDOR') return 'indigo' as const;
-  return 'emerald' as const;
+  if (role === "GUEST") return "amber" as const;
+  if (role === "VENDOR") return "indigo" as const;
+  return "emerald" as const;
 }
 
 export default function EventMasterScreen() {
@@ -72,9 +68,9 @@ export default function EventMasterScreen() {
   const updateEventMutation = useUpdateEventMutation();
   const deleteEventMutation = useDeleteEventMutation();
   const [editingEvent, setEditingEvent] = useState<EventListItem | null>(null);
-  const [editEventName, setEditEventName] = useState('');
+  const [editEventName, setEditEventName] = useState("");
   const [editEventTypeId, setEditEventTypeId] = useState<number>(0);
-  const [editError, setEditError] = useState('');
+  const [editError, setEditError] = useState("");
   const [deletingEvent, setDeletingEvent] = useState<EventListItem | null>(
     null,
   );
@@ -94,7 +90,7 @@ export default function EventMasterScreen() {
   } = useInvitedEventsQuery(Boolean(userId || mobile));
   const isRefreshing = eventsRefetching || invitedRefetching || userRefetching;
   const displayName =
-    userProfile?.name || currentUser.name || mobile || 'Account';
+    userProfile?.name || currentUser.name || mobile || "Account";
 
   const canEditEvent = (ev: EventListItem) => {
     const explicit = activeEventRights.EVENT_MASTER;
@@ -103,8 +99,8 @@ export default function EventMasterScreen() {
       Boolean(userId) &&
       Boolean(ev.ownerUserId) &&
       String(ev.ownerUserId) === String(userId);
-    const roleForEvent = ev.roleKind ?? (isOwner ? 'HOST' : undefined);
-    return roleForEvent === 'HOST' || isOwner;
+    const roleForEvent = ev.roleKind ?? (isOwner ? "HOST" : undefined);
+    return roleForEvent === "HOST" || isOwner;
   };
 
   const openEditModal = (ev: EventListItem) => {
@@ -113,28 +109,28 @@ export default function EventMasterScreen() {
       eventTypes.find(
         (t) =>
           t.typeKey === ev.type ||
-          t.eventTypeName.toLowerCase() === (ev.label || '').toLowerCase(),
+          t.eventTypeName.toLowerCase() === (ev.label || "").toLowerCase(),
       )?.eventTypeId ||
       eventTypes[0]?.eventTypeId ||
       0;
     setEditingEvent(ev);
     setEditEventName(ev.title);
     setEditEventTypeId(matchedTypeId);
-    setEditError('');
+    setEditError("");
   };
 
   const handleSaveEditEvent = async () => {
     if (!editingEvent) return;
     const trimmedName = editEventName.trim();
     if (!trimmedName) {
-      setEditError('Event name is required.');
+      setEditError("Event name is required.");
       return;
     }
     if (!editEventTypeId || editEventTypeId <= 0) {
-      setEditError('Please select an event category.');
+      setEditError("Please select an event category.");
       return;
     }
-    setEditError('');
+    setEditError("");
     try {
       await updateEventMutation.mutateAsync({
         eventKey: editingEvent.eventId ?? editingEvent.key,
@@ -143,11 +139,11 @@ export default function EventMasterScreen() {
         userId: editingEvent.ownerUserId ?? userId,
       });
       setEditingEvent(null);
-      showToast(`Updated event "${trimmedName}".`, 'emerald');
+      showToast(`Updated event "${trimmedName}".`, "emerald");
     } catch (err) {
-      const msg = getApiErrorMessage(err, 'Failed to update event.');
+      const msg = getApiErrorMessage(err, "Failed to update event.");
       setEditError(msg);
-      handleError(err, { context: 'EditEvent' });
+      handleError(err, { context: "EditEvent" });
     }
   };
 
@@ -158,8 +154,8 @@ export default function EventMasterScreen() {
       Boolean(userId) &&
       Boolean(ev.ownerUserId) &&
       String(ev.ownerUserId) === String(userId);
-    const roleForEvent = ev.roleKind ?? (isOwner ? 'HOST' : undefined);
-    return roleForEvent === 'HOST' || isOwner;
+    const roleForEvent = ev.roleKind ?? (isOwner ? "HOST" : undefined);
+    return roleForEvent === "HOST" || isOwner;
   };
 
   const handleConfirmDeleteEvent = async () => {
@@ -168,9 +164,9 @@ export default function EventMasterScreen() {
     try {
       await deleteEventMutation.mutateAsync(target.eventId ?? target.key);
       setDeletingEvent(null);
-      showToast(`Deleted event "${target.title}".`, 'amber');
+      showToast(`Deleted event "${target.title}".`, "amber");
     } catch (err) {
-      handleError(err, { context: 'DeleteEvent' });
+      handleError(err, { context: "DeleteEvent" });
     }
   };
 
@@ -181,7 +177,7 @@ export default function EventMasterScreen() {
   };
 
   const handleOpenMyEvent = (ev: EventListItem) => {
-    const resolvedRole: RoleKind = ev.roleKind ?? 'HOST';
+    const resolvedRole: RoleKind = ev.roleKind ?? "HOST";
     const targetEventId = ev.eventId ?? ev.key;
     setActiveEventContext({
       eventTemplateKey: ev.key,
@@ -196,10 +192,10 @@ export default function EventMasterScreen() {
   const handleOpenInvitedEvent = (inv: InvitedEvent) => {
     setActiveEventContext({
       eventId: inv.eventId ?? inv.id,
-      role: 'GUEST',
+      role: "GUEST",
       roleId: null,
     });
-    router.push('/event/guest' as Href);
+    router.push("/event/guest" as Href);
   };
 
   return (
@@ -212,16 +208,16 @@ export default function EventMasterScreen() {
     >
       <SectionCard className="gap-3">
         <View className="flex-row items-center justify-between gap-2">
-            <Text className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
-              {displayName} • ID #{userId ?? '-'}
-            </Text>
+          <Text className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+            {displayName} • ID #{userId ?? "-"}
+          </Text>
         </View>
       </SectionCard>
 
       <ListSection
         title={`My Events & Assigned Roles (${eventList.length})`}
         actionLabel="+ New Event"
-        onAction={() => router.push('/modals/host-event')}
+        onAction={() => router.push("/modals/host-event")}
       >
         {eventsLoading ? (
           <SectionCard>
@@ -243,13 +239,13 @@ export default function EventMasterScreen() {
               variant="accent"
               size="md"
               leftIcon={<CalendarPlus color="#0F213E" size={15} />}
-              onPress={() => router.push('/modals/host-event')}
+              onPress={() => router.push("/modals/host-event")}
             />
           </SectionCard>
         ) : (
           <ResponsiveGrid phoneColumns={1} tabletColumns={2} gap={10}>
             {eventList.map((ev) => {
-              const roleLabel = ev.roleLabel || ev.roleKind || 'HOST';
+              const roleLabel = ev.roleLabel || ev.roleKind || "HOST";
               const allowEdit = canEditEvent(ev);
               const allowDelete = canDeleteEvent(ev);
               return (
@@ -286,7 +282,7 @@ export default function EventMasterScreen() {
                     <Text className="text-[11px] text-slate-500 dark:text-slate-400">
                       {[ev.dates, ev.city, `${ev.subEvents.length} sub-events`]
                         .filter(Boolean)
-                        .join(' • ')}
+                        .join(" • ")}
                     </Text>
                   </View>
 
@@ -321,19 +317,21 @@ export default function EventMasterScreen() {
             subtitle={
               mobile
                 ? `Events where ${mobile} is added as a guest will appear here.`
-                : 'Events where your mobile number is invited will appear here.'
+                : "Events where your mobile number is invited will appear here."
             }
           />
         ) : (
           <ResponsiveGrid phoneColumns={1} tabletColumns={2} gap={10}>
             {invitedEvents.map((inv) => {
               const rsvpUpper = inv.rsvpStatus.toUpperCase();
+              const isJoined =
+                rsvpUpper === "CONFIRMED" || rsvpUpper === "ACCEPTED";
               const tone =
-                rsvpUpper === 'CONFIRMED'
-                  ? 'emerald'
-                  : rsvpUpper === 'DECLINED'
-                    ? 'rose'
-                    : 'amber';
+                isJoined
+                  ? "emerald"
+                  : rsvpUpper === "DECLINED"
+                    ? "rose"
+                    : "amber";
               return (
                 <Pressable
                   key={inv.id}
@@ -355,11 +353,11 @@ export default function EventMasterScreen() {
                   <Text className="text-[11px] text-slate-500 dark:text-slate-400">
                     {[inv.subEventName, inv.date, inv.city || inv.venue]
                       .filter(Boolean)
-                      .join(' • ') || 'Tap to view RSVP, room & travel info'}
+                      .join(" • ") || "Tap to view RSVP, room & travel info"}
                   </Text>
                   <View className="flex-row items-center justify-between pt-1">
                     <Text className="text-[10.5px] font-bold text-amber-700 dark:text-amber-300">
-                      {inv.hostName ? `Host: ${inv.hostName}` : 'Guest Role'}
+                      {inv.hostName ? `Host: ${inv.hostName}` : "Guest Role"}
                     </Text>
                     <View className="flex-row items-center gap-0.5">
                       <Text className="text-[10.5px] font-extrabold text-navy-900 dark:text-white">
@@ -378,8 +376,8 @@ export default function EventMasterScreen() {
         visible={Boolean(editingEvent)}
         onClose={() => setEditingEvent(null)}
         badge="Edit Event"
-        title={editingEvent?.title || 'Update Event'}
-        subtitle={`Event ID #${editingEvent?.eventId ?? editingEvent?.key ?? '-'}`}
+        title={editingEvent?.title || "Update Event"}
+        subtitle={`Event ID #${editingEvent?.eventId ?? editingEvent?.key ?? "-"}`}
         icon={<Pencil color="#FBBF24" size={18} />}
         footer={
           <FormActionFooter
@@ -433,8 +431,8 @@ export default function EventMasterScreen() {
         onClose={() => setDeletingEvent(null)}
         onConfirm={handleConfirmDeleteEvent}
         title="Delete Event?"
-        subtitle={deletingEvent?.label || 'Event Master'}
-        headline={deletingEvent ? `Remove "${deletingEvent.title}"?` : ''}
+        subtitle={deletingEvent?.label || "Event Master"}
+        headline={deletingEvent ? `Remove "${deletingEvent.title}"?` : ""}
         description="This permanently deletes the event from /api/events and removes its workspace access."
         loading={deleteEventMutation.isPending}
       />

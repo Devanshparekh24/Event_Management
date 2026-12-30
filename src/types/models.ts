@@ -354,3 +354,53 @@ export interface DashboardMetrics {
   allottedRooms: number;
   totalRooms: number;
 }
+
+export type GuestSource = 'MANUAL' | 'CONTACT' | 'EXCEL';
+
+export interface InviteGroupTypeItem {
+  id: string;
+  groupName: string;
+  category: string | null;
+  isActive: boolean;
+}
+
+export interface GuestInviteLogItem {
+  inviteId: string;
+  guestGroupId: string;
+  message: string | null;
+  sendStatus: string;
+  waMessageId: string | null;
+  sendUserId: string;
+  sentAt: string | null;
+  isActive: boolean;
+}
+
+export interface GuestGroupDetailItem {
+  guestDetailId: string;
+  guestGroupId: string;
+  guestName: string | null;
+  city: string | null;
+  mobileNo: string;
+  source: GuestSource;
+  rsvpStatus: string;
+  expectedCount: number;
+  confirmedCount: number | null;
+  isCheckedIn: boolean;
+  isActive: boolean;
+}
+
+export interface GuestGroupMasterItem {
+  guestGroupId: string;
+  subEventId: string;
+  subEventName: string | null;
+  subEventVenue: string | null;
+  subEventDate: string | null;
+  userId: string;
+  groupName: string;
+  groupTypeId: string | null;
+  groupTypeName: string | null;
+  noOfMember: number;
+  isActive: boolean;
+  members: GuestGroupDetailItem[];
+  invites: GuestInviteLogItem[];
+}

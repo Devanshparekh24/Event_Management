@@ -40,4 +40,6 @@ export const queryKeys = {
   vehicles: ['vehicles'] as const,
   rooms: ['rooms'] as const,
   vendors: ['vendors'] as const,
+  inviteGroupTypes: ['inviteGroupTypes'] as const,
+  guestGroups: ['guestGroups'] as const,
 };

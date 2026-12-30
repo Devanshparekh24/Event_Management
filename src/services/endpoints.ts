@@ -59,4 +59,16 @@ export const ENDPOINTS = {
   errorLogs: {
     create: '/user_error_log',
   },
+  invites: {
+    groupTypes: '/invites/group-types',
+    groups: '/invites/groups',
+    groupById: (id: string | number) =>
+      `/invites/groups/${encodeURIComponent(String(id))}`,
+    groupMembers: (groupId: string | number) =>
+      `/invites/groups/${encodeURIComponent(String(groupId))}/members`,
+    sendInvite: (groupId: string | number) =>
+      `/invites/groups/${encodeURIComponent(String(groupId))}/send`,
+    memberById: (detailId: string | number) =>
+      `/invites/members/${encodeURIComponent(String(detailId))}`,
+  },
 } as const;
